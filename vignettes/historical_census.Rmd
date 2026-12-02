@@ -119,7 +119,7 @@ census_1911 |>
   scale_x_continuous(labels=\(x)scales::comma(abs(x))) +
   labs(title="Age pyramid in 1911",
        x="Number of people",y="Age",fill="Sex",
-       caption="Canada census 1991 (CCIR 5% samele")
+       caption="Canada census 1911 (CCRI 5% sample)")
 ```
 
 The bump for males around the age of 25 is curious, splitting the population into immigrants and non-immigrants reveals that this is caused by selection on males in the immigrant population.
@@ -147,7 +147,7 @@ census_1911 |>
   scale_x_continuous(labels=\(x)scales::comma(abs(x))) +
   labs(title="Age pyramid in 1911",
        x="Number of people",y="Age",fill="Sex",
-       caption="Canada census 1991 (CCIR 5% samele")
+       caption="Canada census 1911 (CCRI 5% sample)")
 ```
 
 Checking in by place of birth in the immigrant population, just taking the top 9 immigrant countries, shows that immigrants from all countries tended to be male-heavy with total volumne clusterd around the 25 year age group. For Italy this pattern was particularly strong.
@@ -180,11 +180,11 @@ census_1911 |>
   ggplot(aes(y=factor(AGE),x=n*20,fill=SEX)) +
   geom_col() +
   facet_wrap(~INDIVIDUAL_BIRTH_COUNTRY,scales="free_x") +
-  scale_y_discrete(breaks=seq(0,150,10s)) +
+  scale_y_discrete(breaks=seq(0,150,10)) +
   scale_x_continuous(labels=\(x)scales::comma(abs(x))) +
   labs(title="Age pyramid in 1911",
        x="Number of people",y="Age",fill="Sex",
-       caption="Canada census 1991 (CCIR 5% samele")
+       caption="Canada census 1911 (CCRI 5% sample)")
 ```
 
 
