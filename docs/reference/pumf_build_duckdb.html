@@ -11,7 +11,7 @@ numeric columns, and writes to a `.duckdb` file."><meta property="og:image" cont
 
     <a class="navbar-brand me-2" href="../index.html">canpumf</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -24,6 +24,7 @@ numeric columns, and writes to a `.duckdb` file."><meta property="og:image" cont
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/bootstrap_weights.html">Bootstrap weights</a></li>
     <li><a class="dropdown-item" href="../articles/Census.html">Census</a></li>
+    <li><a class="dropdown-item" href="../articles/historical_census.html">Historical Census Data</a></li>
     <li><a class="dropdown-item" href="../articles/LFS.html">LFS</a></li>
     <li><a class="dropdown-item" href="../articles/onboarding.html">Onboarding a new PUMF</a></li>
     <li><a class="dropdown-item" href="../articles/pipeline.html">canpumf Pipeline Architecture</a></li>
@@ -65,7 +66,8 @@ numeric columns, and writes to a `.duckdb` file.</p>
 <span>  db_path <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  meta_subdir <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  data_fixups <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  bsw_override <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  bsw_override <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  module <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -128,6 +130,11 @@ Each module of a multi-module survey joins its own bootstrap weights (or
 none), so the caller passes that module's BSW config; an override whose
 fields are all `NULL` means "this module has no bootstrap weights".</p></dd>
 
+
+<dt id="arg-module">module<a class="anchor" aria-label="anchor" href="#arg-module"></a></dt>
+<dd><p>The module id of a multi-module survey's table (recorded in
+the build stamp); `NULL` for a single-table survey.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -153,7 +160,7 @@ building multiple language tables for the same survey in one session.</p>
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
+  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
 </div>
 
     </footer></div>

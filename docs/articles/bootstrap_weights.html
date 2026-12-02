@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">canpumf</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,7 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/bootstrap_weights.html">Bootstrap weights</a></li>
     <li><a class="dropdown-item" href="../articles/Census.html">Census</a></li>
+    <li><a class="dropdown-item" href="../articles/historical_census.html">Historical Census Data</a></li>
     <li><a class="dropdown-item" href="../articles/LFS.html">LFS</a></li>
     <li><a class="dropdown-item" href="../articles/onboarding.html">Onboarding a new PUMF</a></li>
     <li><a class="dropdown-item" href="../articles/pipeline.html">canpumf Pipeline Architecture</a></li>
@@ -90,13 +91,27 @@
 <span><span class="co">#&gt; Downloaded data is stored in tempdir() and discarded when this R session ends, so it will be re-downloaded next time.</span></span>
 <span><span class="co">#&gt; To persist data across sessions, set a cache directory:</span></span>
 <span><span class="co">#&gt;   options(canpumf.cache_path = "~/canpumf_cache")</span></span>
-<span><span class="co">#&gt; Add that line to your .Rprofile to make it permanent.</span></span></code></pre></div>
+<span><span class="co">#&gt; Add that line to your .Rprofile to make it permanent.</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>canpumf.cache_path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"COMPILE_VIG_CANPUMF"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>PUMF data are a synthetic sample, altered from the original survey
 responses for privacy reasons. As with any survey sample, point
 estimates carry sampling uncertainty, and it is good practice to
 quantify it. Some PUMF ship with bootstrap weights for exactly this
 purpose; when they do not, <strong>canpumf</strong> can generate them
 with <code><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights()</a></code>.</p>
+<p>The weights a survey ships with need no extra step: they are columns
+of the table <code><a href="../reference/get_pumf.html">get_pumf()</a></code> returns (<code>BSW1</code>, …,
+<code>BSW1000</code> for the Survey of Financial Security,
+<code>WT1</code>, …, <code>WT16</code> for the Census).
+<code><a href="../reference/bsw_info.html">bsw_info()</a></code> lists them as <code>source = "survey"</code>,
+next to the <code>source = "generated"</code> weights this vignette is
+about:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"SFS"</span>, <span class="st">"2019"</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/bsw_info.html">bsw_info</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 1 x 7</span></span>
+<span><span class="co">#&gt;   source weight_col prefix bsw_table     temporary n_replicates size_mb</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;  &lt;chr&gt;      &lt;chr&gt;  &lt;chr&gt;         &lt;lgl&gt;            &lt;int&gt;   &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1 survey NA         BSW_   eng_EFAM_PUMF FALSE             1000    83.4</span></span></code></pre></div>
 <p>This vignette explains how <code><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights()</a></code>
 works: the method it uses, where the weights live, how stratification
 works, and — importantly — what happens when you call it again on a
@@ -138,41 +153,23 @@ behaves differently for each:</p>
 <ul>
 <li>
 <strong>A DuckDB-backed lazy table</strong> returned by
-<code><a href="../reference/get_pumf.html">get_pumf()</a></code> (the typical case). The replicate weights are
-written into the DuckDB file as a persistent, separate table and exposed
-through a VIEW that joins the survey table to the weights. The returned
-<code>tbl</code> points at that view. Because the weights are persisted,
-<strong>subsequent calls reuse them</strong> instead of
-recomputing.</li>
+<code><a href="../reference/get_pumf.html">get_pumf()</a></code> (the typical case). The replicate weights go
+into a table of their own, keyed like the survey table, and the function
+returns the input table joined to it. Whether that table is stored in
+the DuckDB file or is temporary depends on how the survey table was
+opened (next section). Stored weights are <strong>reused by subsequent
+calls</strong> instead of being recomputed.</li>
 <li>
 <strong>An in-memory <code>data.frame</code> /
-<code>tibble</code></strong> (e.g. after <code><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect()</a></code>). The
-weights are generated in memory and the augmented data frame is
+<code>tibble</code></strong> (e.g. after <code><a href="../reference/collect_pumf.html">collect_pumf()</a></code>).
+The weights are generated in memory and the augmented data frame is
 returned. Nothing is persisted.</li>
 </ul>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cis</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"CIS"</span>, <span class="st">"2019"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: canpumf.cache_path is not set; downloading to a temporary directory.</span></span>
-<span><span class="co">#&gt; Downloaded data is stored in tempdir() and discarded when this R session ends, so it will be re-downloaded next time.</span></span>
-<span><span class="co">#&gt; To persist data across sessions, set a cache directory:</span></span>
-<span><span class="co">#&gt;   options(canpumf.cache_path = "~/canpumf_cache")</span></span>
-<span><span class="co">#&gt; Add that line to your .Rprofile to make it permanent.</span></span>
 <span></span>
 <span><span class="va">cis_bsw</span> <span class="op">&lt;-</span> <span class="va">cis</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights</a></span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"FWEIGHT"</span>, n_replicates <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Generating 200 CPBSW replicates for 72643 observations...</span></span>
-<span><span class="co">#&gt;   Replicate 20 / 200 ...</span></span>
-<span><span class="co">#&gt;   Replicate 40 / 200 ...</span></span>
-<span><span class="co">#&gt;   Replicate 60 / 200 ...</span></span>
-<span><span class="co">#&gt;   Replicate 80 / 200 ...</span></span>
-<span><span class="co">#&gt;   Replicate 100 / 200 ...</span></span>
-<span><span class="co">#&gt;   Replicate 120 / 200 ...</span></span>
-<span><span class="co">#&gt;   Replicate 140 / 200 ...</span></span>
-<span><span class="co">#&gt;   Replicate 160 / 200 ...</span></span>
-<span><span class="co">#&gt;   Replicate 180 / 200 ...</span></span>
-<span><span class="co">#&gt;   Replicate 200 / 200 ...</span></span>
-<span><span class="co">#&gt; Adding 'pumf_row_id' column to 'eng'...</span></span>
-<span><span class="co">#&gt; Writing bootstrap weight table 'pumf_bsw_fweight' to DuckDB...</span></span>
 <span></span>
 <span><span class="co"># 200 replicate columns CPBSW1 … CPBSW200 are now available</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"^CPBSW"</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">cis_bsw</span><span class="op">)</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="op">)</span></span>
@@ -182,44 +179,82 @@ returned. Nothing is persisted.</li>
 <h2 id="where-the-weights-are-stored-duckdb-path">Where the weights are stored (DuckDB path)<a class="anchor" aria-label="anchor" href="#where-the-weights-are-stored-duckdb-path"></a>
 </h2>
 <p>The replicate weights are <strong>not</strong> copied into the main
-survey table. Instead:</p>
-<ul>
-<li>They are written to a separate DuckDB table, auto-named
+survey table. They are written to a separate table, auto-named
 <code>paste0("pumf_bsw_", tolower(weight_col))</code>
-(e.g. <code>pumf_bsw_pweight</code>). The auto-naming means generating
+(e.g. <code>pumf_bsw_fweight</code>). The auto-naming means generating
 weights for two different weight columns (e.g. a household weight and a
 person weight) produces two independent BSW tables that never
-collide.</li>
-<li>A companion VIEW (e.g. <code>eng_bsw_pweight</code>) joins the
-survey table to the BSW table on a row identifier, so the returned
-<code>tbl</code> exposes every survey column plus the replicate
-columns.</li>
+collide.</p>
+<p><code><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights()</a></code> works on the connection of the
+table it is given. It never closes or reopens one, so what it can store
+depends on that connection:</p>
+<ul>
+<li>
+<strong>Read-only</strong> (the <code><a href="../reference/get_pumf.html">get_pumf()</a></code> default).
+Stored weights are used when there are any. Otherwise the weights go to
+a temporary table of the connection (<code>tmp_pumf_bsw_fweight</code>).
+The DuckDB file is not touched, other sessions reading the same survey
+are not disturbed, and the weights are gone when the connection is
+closed (<code><a href="../reference/close_pumf.html">close_pumf()</a></code>, or the end of the R session). A
+message says so. Pass <code>seed</code> to get the same weights the next
+time.</li>
+<li>
+<strong>Read-write</strong>
+(<code>get_pumf(..., read_only = FALSE)</code>). The weights are stored
+in the DuckDB file and reused by every later call, in this session or
+another, and also by read-only tables. A write connection needs the
+database to itself: close the read-only tables of the survey first, and
+<code><a href="../reference/close_pumf.html">close_pumf()</a></code> the write connection when the weights are
+stored.</li>
 </ul>
-<p><code><a href="../reference/bsw_info.html">bsw_info()</a></code> summarises what is stored:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># once: store the weights</span></span>
+<span><span class="fu"><a href="../reference/close_pumf.html">close_pumf</a></span><span class="op">(</span><span class="va">cis</span><span class="op">)</span>     <span class="co"># the read-only table opened above holds the database</span></span>
+<span><span class="va">cis_rw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"CIS"</span>, <span class="st">"2019"</span>, read_only <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">cis_rw</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights</a></span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"FWEIGHT"</span>, n_replicates <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/close_pumf.html">close_pumf</a></span><span class="op">(</span><span class="va">cis_rw</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># from then on, in any session: the stored weights are found and joined</span></span>
+<span><span class="va">cis_bsw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"CIS"</span>, <span class="st">"2019"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights</a></span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"FWEIGHT"</span>, n_replicates <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="../reference/bsw_info.html">bsw_info()</a></code> summarises the bootstrap weights of the
+table. <code>source</code> tells the generated weights
+(<code>temporary</code> says whether they are stored) from replicate
+weights that came with the survey, which the CIS does not have:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/bsw_info.html">bsw_info</a></span><span class="op">(</span><span class="va">cis_bsw</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 6</span></span></span>
-<span><span class="co">#&gt;   weight_col bsw_table        view_name       view_exists n_replicates size_mb</span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>              <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> FWEIGHT    pumf_bsw_fweight eng_bsw_fweight TRUE                 200    0.07</span></span></code></pre></div>
-<p>This separation keeps the main table untouched and lets you add,
-inspect, or remove replicate weights independently of the survey
-data.</p>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 7</span></span></span>
+<span><span class="co">#&gt;   source    weight_col prefix bsw_table        temporary n_replicates size_mb</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> generated FWEIGHT    CPBSW  pumf_bsw_fweight FALSE              200    116.</span></span></code></pre></div>
+<p>The weights always cover the complete survey table. For a temporary
+table that is rows x replicates x 8 bytes, which is small for most
+surveys and several gigabytes for the Census or the full LFS;
+<code><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights()</a></code> warns before it builds a temporary
+table of more than about 2 GB. Store such weights through a write
+connection, or <code><a href="../reference/collect_pumf.html">collect_pumf()</a></code> the rows of interest and add
+the weights to the data frame.</p>
 </div>
 <div class="section level2">
 <h2 id="identifying-rows">Identifying rows<a class="anchor" aria-label="anchor" href="#identifying-rows"></a>
 </h2>
-<p>To join replicate weights back to the survey rows a stable row
-identifier is needed. With <code>id_col = NULL</code> (the default):</p>
+<p>To join replicate weights back to the survey rows a key that
+identifies each row is needed. With <code>id_col = NULL</code> (the
+default):</p>
 <ul>
 <li>the survey registry’s <code>bsw_join_key</code> is used when one is
-defined (e.g. <code>PEFAMID</code> for the SFS), requiring no change to
-the table; otherwise</li>
-<li>a <code>pumf_row_id</code> column (DuckDB <code>rowid</code>) is
-added to the survey table once.</li>
+defined (e.g. <code>PEFAMID</code> for the SFS); otherwise</li>
+<li>the <code>pumf_row_id</code> column that every table built by
+canpumf 0.7.0 or later carries;</li>
+<li>for the longitudinal series (<code>"LFS"</code>,
+<code>"LFS_HIST"</code>), <code>SURVYEAR</code>, <code>SURVMNTH</code>
+and <code>REC_NUM</code> together.</li>
 </ul>
 <p>You can always pass <code>id_col</code> explicitly to use a natural
-key.</p>
+key, which may consist of several columns. A table built by an earlier
+version of canpumf that has none of these needs a rebuild
+(<code>get_pumf(..., refresh = TRUE)</code>) or an
+<code>id_col</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="stratified-bootstrap-weights">Stratified bootstrap weights<a class="anchor" aria-label="anchor" href="#stratified-bootstrap-weights"></a>
@@ -228,7 +263,7 @@ key.</p>
 that: each replicate should resample <strong>within</strong> each
 stratum, preserving the stratum sample sizes. Pass
 <code>strata_cols</code>:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cis_bsw</span> <span class="op">&lt;-</span> <span class="va">cis</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights</a></span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"FWEIGHT"</span>, strata_cols <span class="op">=</span> <span class="st">"PROV"</span>,</span>
 <span>                        n_replicates <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span></code></pre></div>
@@ -256,10 +291,10 @@ represented by the survey (the sum of the weights), which depends only
 on the weight columns, but the same pattern applies to any weighted
 statistic — replace <code>sum(.x)</code> with your estimator (a weighted
 mean, share, total, …) evaluated with each weight column.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">est</span> <span class="op">&lt;-</span> <span class="va">cis_bsw</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html" class="external-link">across</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">FWEIGHT</span>, <span class="fu"><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">matches</a></span><span class="op">(</span><span class="st">"^CPBSW[0-9]+$"</span><span class="op">)</span><span class="op">)</span>, <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">.x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/collect_pumf.html">collect_pumf</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: Missing values are always removed in SQL aggregation functions.</span></span>
 <span><span class="co">#&gt; Use `na.rm = TRUE` to silence this warning</span></span>
 <span><span class="co">#&gt; <span style="color: #555555;">This warning is displayed once every 8 hours.</span></span></span>
@@ -290,19 +325,21 @@ columns, and do all rows have weights?</p>
 <div class="section level3">
 <h3 id="reuse-nothing-to-do">Reuse — nothing to do<a class="anchor" aria-label="anchor" href="#reuse-nothing-to-do"></a>
 </h3>
-<p>If the stored weights already cover every row and there are at least
+<p>If the weights already cover every row and there are at least
 <code>n_replicates</code> of them, they are reused without recomputation
-(requesting fewer than are stored simply returns a subset). This is why
-repeatedly opening a weighted survey is cheap.</p>
+(requesting fewer than exist simply returns a subset). This is why
+repeatedly opening a survey with stored weights is cheap. On a read-only
+connection the temporary weights of that connection are looked at first,
+then the stored ones.</p>
 </div>
 <div class="section level3">
 <h3 id="more-replicates-requested">More replicates requested<a class="anchor" aria-label="anchor" href="#more-replicates-requested"></a>
 </h3>
-<p>If you ask for more replicates than are stored (and no rows were
-added), the additional replicate columns are generated and appended; the
+<p>If you ask for more replicates than exist (and no rows were added),
+the additional replicate columns are generated and appended; the
 existing columns are kept unchanged. When stratified, the new columns
 are resampled within strata, consistent with the existing ones.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># First 200 replicates …</span></span>
 <span><span class="va">cis_bsw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights</a></span><span class="op">(</span><span class="va">cis</span>, <span class="st">"FWEIGHT"</span>, n_replicates <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span>
 <span><span class="co"># … later, extend to 500: only CPBSW201 … CPBSW500 are generated.</span></span>
@@ -331,6 +368,9 @@ new strata are recomputed.</li>
 </ul>
 <p>Extending the number of replicates and adding rows can happen in the
 same call; each is handled on the rows it applies to.</p>
+<p>On a read-only connection both cases are worked out in the temporary
+table: the stored replicates are copied into it, so they keep their
+values, and the stored weights stay as they are.</p>
 <blockquote>
 <p>Extending a weighted table after appending rows relies on the new
 rows having a valid identifier. Use a natural <code>id_col</code> (or
@@ -341,10 +381,12 @@ table, so the new rows can be matched.</p>
 <div class="section level3">
 <h3 id="forcing-a-full-regeneration">Forcing a full regeneration<a class="anchor" aria-label="anchor" href="#forcing-a-full-regeneration"></a>
 </h3>
-<p>Pass <code>overwrite = TRUE</code> to discard the stored weights and
-regenerate from scratch regardless of what is already there.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cis_bsw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights</a></span><span class="op">(</span><span class="va">cis</span>, <span class="st">"PWEIGHT"</span>, n_replicates <span class="op">=</span> <span class="fl">200</span>,</span>
+<p>Pass <code>overwrite = TRUE</code> to discard the weights and
+regenerate from scratch regardless of what is already there: the stored
+weights on a write connection, the temporary ones on a read-only
+connection.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cis_bsw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights</a></span><span class="op">(</span><span class="va">cis</span>, <span class="st">"FWEIGHT"</span>, n_replicates <span class="op">=</span> <span class="fl">200</span>,</span>
 <span>                                 seed <span class="op">=</span> <span class="fl">42</span>, overwrite <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -353,43 +395,62 @@ regenerate from scratch regardless of what is already there.</p>
 </h2>
 <p>Because each BSW table is named after its weight column, hierarchical
 surveys with several weights are handled by simply calling the function
-once per weight:</p>
-<p>By default all replicate columns share the <code>CPBSW</code> prefix,
-so when storing weights for more than one weight column give each a
-distinct <code>prefix</code> to tell the two sets of replicates apart
-(the column names are survey-specific):</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+once per weight. By default all replicate columns share the
+<code>CPBSW</code> prefix, and a call replaces the replicate columns of
+its prefix that the input already carries. Give each weight column a
+distinct <code>prefix</code> to have both sets of replicates in one
+table (the column names are survey-specific):</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tbl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"&lt;series&gt;"</span>, <span class="st">"&lt;version&gt;"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights</a></span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"&lt;household_weight&gt;"</span>, prefix <span class="op">=</span> <span class="st">"HHBSW"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights</a></span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"&lt;person_weight&gt;"</span>,    prefix <span class="op">=</span> <span class="st">"PPBSW"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="filtered-input-tables">Filtered input tables<a class="anchor" aria-label="anchor" href="#filtered-input-tables"></a>
+<h2 id="what-the-input-table-carries">What the input table carries<a class="anchor" aria-label="anchor" href="#what-the-input-table-carries"></a>
 </h2>
 <p>Bootstrap weights always cover the complete physical survey table, so
-variance estimates use the full sample. If the input <code>tbl</code>
-carries <code><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter()</a></code> operations, they are captured and
-re-applied to the returned view, so the visible rows still match your
-subset. Other operations (<code><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select()</a></code>, <code><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate()</a></code>,
-…) are not replayed — apply them to the returned tbl instead.</p>
+every subset is weighted from the same replicates. The result is the
+input <code>tbl</code> joined to the weights: a <code><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter()</a></code>,
+<code><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select()</a></code>, <code><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate()</a></code> or
+<code><a href="../reference/label_pumf_columns.html">label_pumf_columns()</a></code> applied before the call is still in
+effect afterwards.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cis</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">PROV</span> <span class="op">==</span> <span class="st">"Ontario"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/label_pumf_columns.html">label_pumf_columns</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights</a></span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"FWEIGHT"</span>, n_replicates <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span>
+<span><span class="co">#&gt; the Ontario rows, with labelled columns and CPBSW1 ... CPBSW200</span></span></code></pre></div>
+<p>Two things to keep in mind:</p>
+<ul>
+<li>The column(s) that identify the rows must still be among the columns
+of the input, since the join runs on them. Add the weights before a
+<code><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select()</a></code> or <code><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise()</a></code> drops them.</li>
+<li>The order of an <code><a href="https://dplyr.tidyverse.org/reference/arrange.html" class="external-link">arrange()</a></code> does not survive a join; sort
+the result instead.</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="connection-lifecycle">Connection lifecycle<a class="anchor" aria-label="anchor" href="#connection-lifecycle"></a>
 </h2>
-<p>Generating weights on a DuckDB-backed table requires exclusive write
-access, so <code><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights()</a></code> shuts down the
-connection held by the input <code>tbl</code>. <strong>Use the returned
-tbl</strong> afterwards; the input <code>tbl</code> (and any other lazy
-tables backed by the same DuckDB file) are invalid after the call.</p>
+<p><code><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights()</a></code>, <code><a href="../reference/bsw_info.html">bsw_info()</a></code> and
+<code><a href="../reference/remove_bootstrap_weights.html">remove_bootstrap_weights()</a></code> never close a connection. The
+table passed in, and every other table on the same connection, stays
+valid, and the returned table lives on that connection too. Temporary
+weights last exactly as long as it does: after <code><a href="../reference/close_pumf.html">close_pumf()</a></code>
+they are gone, and the next call generates them again (or finds stored
+ones).</p>
 </div>
 <div class="section level2">
 <h2 id="inspecting-and-removing-weights">Inspecting and removing weights<a class="anchor" aria-label="anchor" href="#inspecting-and-removing-weights"></a>
 </h2>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/bsw_info.html">bsw_info</a></span><span class="op">(</span><span class="va">cis_bsw</span><span class="op">)</span>                      <span class="co"># list stored BSW tables and replicate counts</span></span>
-<span><span class="va">cis_clean</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/remove_bootstrap_weights.html">remove_bootstrap_weights</a></span><span class="op">(</span><span class="va">cis_bsw</span>, weight_col <span class="op">=</span> <span class="st">"PWEIGHT"</span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="../reference/remove_bootstrap_weights.html">remove_bootstrap_weights()</a></code> drops the BSW table and its
-companion view and returns a clean tbl on the original survey table.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/bsw_info.html">bsw_info</a></span><span class="op">(</span><span class="va">cis_bsw</span><span class="op">)</span>                      <span class="co"># the survey's own and the generated weights, replicate counts</span></span>
+<span><span class="va">cis_clean</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/remove_bootstrap_weights.html">remove_bootstrap_weights</a></span><span class="op">(</span><span class="va">cis_bsw</span>, weight_col <span class="op">=</span> <span class="st">"FWEIGHT"</span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="../reference/remove_bootstrap_weights.html">remove_bootstrap_weights()</a></code> drops the temporary weights
+of the connection and returns a tbl on the original survey table. Stored
+weights are dropped on a write connection only; on a read-only
+connection they are kept. The replicate weights that came with the
+survey are part of the survey table and are never removed.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
@@ -402,7 +463,7 @@ companion view and returns a clean tbl on the original survey table.</p>
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
+  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
 </div>
 
     </footer>

@@ -37,25 +37,54 @@ chs_pumf |>
   select(1:5) |>
   head(10)
 #> # A query:  ?? x 5
-#> # Database: DuckDB 1.5.4 [root@Darwin 27.0.0:R 4.6.0//Users/jens/data/pumf.data/CHS/2018/CHS_2018.duckdb]
-#>    PUMFID PHHSIZE PAGEGR1 PAGEGR2 PAGEGR3
-#>    <chr>  <fct>   <fct>   <fct>   <fct>  
-#>  1 00001  1       No      No      No     
-#>  2 00002  1       No      No      Yes    
-#>  3 00003  1       No      No      No     
-#>  4 00004  1       No      No      No     
-#>  5 00005  1       No      No      No     
-#>  6 00006  1       No      No      No     
-#>  7 00007  4       Yes     Yes     Yes    
-#>  8 00008  2       No      No      Yes    
-#>  9 00009  1       No      No      Yes    
-#> 10 00010  4       No      Yes     Yes
+#> # Database: DuckDB 2.0.1 [root@Darwin 27.2.0:R 4.6.2//Users/jens/data/pumf.data/CHS/2018/CHS_2018.duckdb]
+#>    pumf_row_id PUMFID PHHSIZE PAGEGR1 PAGEGR2
+#>          <dbl> <chr>  <fct>   <fct>   <fct>  
+#>  1           1 00001  1       No      No     
+#>  2           2 00002  1       No      No     
+#>  3           3 00003  1       No      No     
+#>  4           4 00004  1       No      No     
+#>  5           5 00005  1       No      No     
+#>  6           6 00006  1       No      No     
+#>  7           7 00007  4       Yes     Yes    
+#>  8           8 00008  2       No      No     
+#>  9           9 00009  1       No      No     
+#> 10          10 00010  4       No      Yes
 ```
 
 The data comes automatically labelled, but column names are left as
 coded in the data. That makes it easier to work with the data if one is
-very familiar with the particular survey, but can also be a barrier. In
-that case one can apply column labels on the fly.
+very familiar with the particular survey, but can also be a barrier.
+When loading data into memory,
+[`collect_pumf()`](https://mountainmath.github.io/canpumf/reference/collect_pumf.md)
+keeps the coded names and attaches the variable label to each column as
+its `label` attribute, where the RStudio viewer, `labelled::look_for()`
+and table packages find it.
+
+``` r
+
+chs_pumf |>
+  select(1:5) |>
+  head(10) |>
+  collect_pumf() |>
+  sapply(attr, "label")
+#> $pumf_row_id
+#> NULL
+#> 
+#> $PUMFID
+#> [1] "Unique household identifier"
+#> 
+#> $PHHSIZE
+#> [1] "Household size"
+#> 
+#> $PAGEGR1
+#> [1] "Demographic information - age group: 0 - 17"
+#> 
+#> $PAGEGR2
+#> [1] "Demographic information - age group: 18 - 29"
+```
+
+Alternatively one can apply column labels on the fly.
 
 ``` r
 
@@ -66,22 +95,22 @@ chs_pumf |>
   select(1:5) |>
   head(10)
 #> # A query:  ?? x 5
-#> # Database: DuckDB 1.5.4 [root@Darwin 27.0.0:R 4.6.0//Users/jens/data/pumf.data/CHS/2018/CHS_2018.duckdb]
-#>    `Unique household identifier` `Household size` Demographic information - ag…¹
-#>    <chr>                         <fct>            <fct>                         
-#>  1 00001                         1                No                            
-#>  2 00002                         1                No                            
-#>  3 00003                         1                No                            
-#>  4 00004                         1                No                            
-#>  5 00005                         1                No                            
-#>  6 00006                         1                No                            
-#>  7 00007                         4                Yes                           
-#>  8 00008                         2                No                            
-#>  9 00009                         1                No                            
-#> 10 00010                         4                No                            
-#> # ℹ abbreviated name: ¹​`Demographic information - age group: 0 - 17`
-#> # ℹ 2 more variables: `Demographic information - age group: 18 - 29` <fct>,
-#> #   `Demographic information - age group: 30 - 64` <fct>
+#> # Database: DuckDB 2.0.1 [root@Darwin 27.2.0:R 4.6.2//Users/jens/data/pumf.data/CHS/2018/CHS_2018.duckdb]
+#>    pumf_row_id Unique household identi…¹ `Household size` Demographic informat…²
+#>          <dbl> <chr>                     <fct>            <fct>                 
+#>  1           1 00001                     1                No                    
+#>  2           2 00002                     1                No                    
+#>  3           3 00003                     1                No                    
+#>  4           4 00004                     1                No                    
+#>  5           5 00005                     1                No                    
+#>  6           6 00006                     1                No                    
+#>  7           7 00007                     4                Yes                   
+#>  8           8 00008                     2                No                    
+#>  9           9 00009                     1                No                    
+#> 10          10 00010                     4                No                    
+#> # ℹ abbreviated names: ¹​`Unique household identifier`,
+#> #   ²​`Demographic information - age group: 0 - 17`
+#> # ℹ 1 more variable: `Demographic information - age group: 18 - 29` <fct>
 ```
 
 Applying column labels can make selecting columns more tedious, but can
@@ -102,11 +131,11 @@ fingerprint of truncation. Nothing is repaired silently:
 ``` r
 
 # what the cross-check concluded about this survey's data
-table(pumf_freq_validation(chs_pumf)$status)
+table(pumf_pdf_crosscheck(chs_pumf, "validation")$status)
 #> < table of extent 0 >
 
 # every divergence found, repaired or not
-pumf_label_repairs(chs_pumf) |> head()
+pumf_pdf_crosscheck(chs_pumf) |> head()
 #> # A tibble: 0 × 9
 #> # ℹ 9 variables: kind <chr>, name <chr>, val <chr>, lang <chr>,
 #> #   label_command_file <chr>, label_pdf <chr>, action <chr>, reason <chr>,
@@ -121,7 +150,7 @@ as GSS Cycle 16, look very different:
 
 gss <- get_pumf("GSS", "Cycle 16 (2002)")
 
-pumf_label_repairs(gss, action = "repaired") |>
+pumf_pdf_crosscheck(gss, action = "repaired") |>
   select(name, label_command_file, label_pdf)
 #> # A tibble: 1,679 x 3
 #>   name      label_command_file                                            label_pdf
@@ -167,8 +196,8 @@ plot_data <- renter_chs_pumf |>
   filter(`Geographic grouping`=="Vancouver") |>
   group_by(`Previous accommodations - when move to current dwelling occurred`,
            `Previous accommodations - forced to move`) |>
-  summarise(value=sum(`Household weight`),.groups = "drop") |>
-  mutate(share=value/sum(value)) |>
+  summarise(value=sum(`Household weight`, na.rm=TRUE),.groups = "drop") |>
+  mutate(share=value/sum(value, na.rm=TRUE)) |>
   filter(`Previous accommodations - forced to move`=="Yes",
          !grepl("10",`Previous accommodations - when move to current dwelling occurred`))
 
@@ -181,9 +210,6 @@ ggplot(plot_data,aes(x=`Previous accommodations - when move to current dwelling 
        x="When move to current dwelling occurred",
        y="Share of current renters",
        caption="StatCan CHS PUMF 2018")
-#> Warning: Missing values are always removed in SQL aggregation functions.
-#> Use `na.rm = TRUE` to silence this warning
-#> This warning is displayed once every 8 hours.
 ```
 
 ![Vancouver renters forced to
@@ -200,28 +226,37 @@ with survey data, it is important to assess how good these estimates
 are. Some PUMF data ship with bootstrap weights to facilitate this, when
 this is not the case the **canpumf** package fills the gap via the
 `add_bootstrap_weights` function. By default it adds 500 bootstrap
-weights. The function can act on a database connection or a tibble. If
-it’s a database connection, then the weights get stored in the database
-by default and will be re-used on subsequent calls without the need to
-re-generate them.
+weights. The function can act on a database table or a tibble.
+
+For a database table the weights are kept in a table of their own and
+joined to the table passed in, so the filter and the column labels we
+applied above stay in place. `get_pumf` opens the database read-only,
+and in that case the weights go to a temporary table that lasts until
+the connection is closed; the `seed` makes them the same in every
+session. To generate them only once, open the table with
+`get_pumf("CHS", "2018", read_only = FALSE)` and add the weights there:
+they are then stored in the database and re-used by every later call, on
+read-only tables too. The *Bootstrap weights* vignette has the details.
+
+``` r
+
+renter_chs_pumf <- renter_chs_pumf |>
+  add_bootstrap_weights(weight_col = "Household weight", seed=42)
+```
 
 ``` r
 
 plot_data <- renter_chs_pumf |>
-  add_bootstrap_weights(weight_col = "Household weight", seed=42) |>
   filter(`Geographic grouping`=="Vancouver") |>
-  summarise(across(matches("CPBSW\\d+|Household weight"),sum),
+  summarise(across(matches("CPBSW\\d+|Household weight"),\(x) sum(x, na.rm=TRUE)),
             .by=c(`Previous accommodations - when move to current dwelling occurred`,
                   `Previous accommodations - forced to move`)) |>
-  collect() |>
+  collect_pumf() |>
   pivot_longer(matches("CPBSW\\d+|Household weight"),names_to="weights") |>
   group_by(weights) |>
   mutate(share=value/sum(value)) |>
   filter(`Previous accommodations - forced to move`=="Yes",
          !grepl("10",`Previous accommodations - when move to current dwelling occurred`))
-#> Warning: The input tbl has dplyr operations (select, group_by, etc.) that
-#> cannot be replayed on the BSW view — they would drop BSW columns or change
-#> aggregation semantics. Apply them manually to the returned tbl.
 
 
 ggplot(plot_data,aes(x=`Previous accommodations - when move to current dwelling occurred`,y=share)) +
@@ -253,13 +288,12 @@ what effect it has.
 ``` r
 
 plot_data <- renter_chs_pumf |>
-  add_bootstrap_weights(weight_col = "Household weight", seed=42) |>
   filter(`Geographic grouping`=="Vancouver") |>
-  summarise(across(matches("CPBSW\\d+|Household weight"),sum),
+  summarise(across(matches("CPBSW\\d+|Household weight"),\(x) sum(x, na.rm=TRUE)),
             .by=c(`Previous accommodations - when move to current dwelling occurred`,
                   `Previous accommodations - location of previous dwelling`,
                   `Previous accommodations - forced to move`)) |>
-  collect() |>
+  collect_pumf() |>
   pivot_longer(matches("CPBSW\\d+|Household weight"),names_to="weights") |>
   group_by(`Previous accommodations - location of previous dwelling`,
            weights) |>
@@ -267,9 +301,6 @@ plot_data <- renter_chs_pumf |>
   filter(`Previous accommodations - forced to move`=="Yes",
          !grepl("10",`Previous accommodations - when move to current dwelling occurred`)) |>
   mutate(`Location of previous dwelling` = gsub("\\.\\.\\..+$","",`Previous accommodations - location of previous dwelling`))
-#> Warning: The input tbl has dplyr operations (select, group_by, etc.) that
-#> cannot be replayed on the BSW view — they would drop BSW columns or change
-#> aggregation semantics. Apply them manually to the returned tbl.
 
 
 ggplot(plot_data,aes(x=`Previous accommodations - when move to current dwelling occurred`,
@@ -296,8 +327,7 @@ One way to contextualize this is to compare it to other Canadian CMAs.
 ``` r
 
 plot_data <- renter_chs_pumf |>
-  collect() |>
-  add_bootstrap_weights(weight_col = "Household weight", seed=42) |>
+  collect_pumf() |>
   filter(`Geographic grouping` %in% c("Vancouver","Toronto","Montréal","Calgary","Ottawa-Gatineau","Winnipeg")) |>
   group_by(`Previous accommodations - when move to current dwelling occurred`,
            `Previous accommodations - location of previous dwelling`,
@@ -312,16 +342,6 @@ plot_data <- renter_chs_pumf |>
   filter(`Previous accommodations - forced to move`=="Yes",
          !grepl("10",`Previous accommodations - when move to current dwelling occurred`)) |>
   mutate(`Location of previous dwelling` = gsub("\\/town.+$","",`Previous accommodations - location of previous dwelling`))
-#>   Replicate 50 / 500 ...
-#>   Replicate 100 / 500 ...
-#>   Replicate 150 / 500 ...
-#>   Replicate 200 / 500 ...
-#>   Replicate 250 / 500 ...
-#>   Replicate 300 / 500 ...
-#>   Replicate 350 / 500 ...
-#>   Replicate 400 / 500 ...
-#>   Replicate 450 / 500 ...
-#>   Replicate 500 / 500 ...
 
 
 ggplot(plot_data,aes(x=`Previous accommodations - when move to current dwelling occurred`,

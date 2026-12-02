@@ -13,7 +13,7 @@ fields of one that is."><meta property="og:image" content="https://mountainmath.
 
     <a class="navbar-brand me-2" href="../index.html">canpumf</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -26,6 +26,7 @@ fields of one that is."><meta property="og:image" content="https://mountainmath.
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/bootstrap_weights.html">Bootstrap weights</a></li>
     <li><a class="dropdown-item" href="../articles/Census.html">Census</a></li>
+    <li><a class="dropdown-item" href="../articles/historical_census.html">Historical Census Data</a></li>
     <li><a class="dropdown-item" href="../articles/LFS.html">LFS</a></li>
     <li><a class="dropdown-item" href="../articles/onboarding.html">Onboarding a new PUMF</a></li>
     <li><a class="dropdown-item" href="../articles/pipeline.html">canpumf Pipeline Architecture</a></li>
@@ -59,6 +60,7 @@ fields of one that is.</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pumf_registry_entry</span><span class="op">(</span></span>
 <span>  layout_mask <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  layout_file <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  bsw_mask <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  bsw_file_mask <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  bsw_join_key <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -73,7 +75,9 @@ fields of one that is.</p>
 <span>  bundle_sps_mask <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  doc_mask <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  download_format <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  csv_reader <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  borealis <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  provenance <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -85,6 +89,17 @@ fields of one that is.</p>
 <dl><dt id="arg-layout-mask">layout_mask<a class="anchor" aria-label="anchor" href="#arg-layout-mask"></a></dt>
 <dd><p>SPSS/SAS command-file disambiguator for split-file
 surveys; also becomes part of the DuckDB table name when set.</p></dd>
+
+
+<dt id="arg-layout-file">layout_file<a class="anchor" aria-label="anchor" href="#arg-layout-file"></a></dt>
+<dd><p>Regex (matched against file names anywhere under the
+version directory, case-insensitively) naming the one command file whose
+`DATA LIST` / SAS `INPUT` statement is the record layout of the data
+file. Only needed when a release ships reading cards that disagree about
+the layout: the layout parsed from this file replaces whatever the other
+command files declare (GSS Cycle 36 (2022) Episode, whose SPSS card does
+not read the file its SAS card reads). A name the file declares twice
+keeps its first field.</p></dd>
 
 
 <dt id="arg-bsw-mask-bsw-file-mask-bsw-join-key-bsw-drop-cols-bsw-strata">bsw_mask, bsw_file_mask, bsw_join_key, bsw_drop_cols, bsw_strata<a class="anchor" aria-label="anchor" href="#arg-bsw-mask-bsw-file-mask-bsw-join-key-bsw-drop-cols-bsw-strata"></a></dt>
@@ -106,7 +121,10 @@ CSV vs fixed-width).</p></dd>
 <dd><p>A named list of pre-label fixups: any of `str_pad`,
 `rename`, `rename_regex`, `cols_swap`, `na_values`, `force_numeric`,
 `force_character`, `force_integer`, `force_bigint`, `codes_supplement`,
-`missing_supplement`, `missing_codes`, `labels_supplement`.
+`missing_supplement`, `missing_codes`, `labels_supplement`,
+`fix_mojibake`, `removed_records`, `keep_unlabelled_codes`,
+`rejoin_split_records`, `column_encoding`, `text_missing_codes`,
+`labels_as_description`, `sentinel_labels`.
 The `force_character`/`force_integer`/`force_bigint` fields take character
 vectors of variable names and override the DuckDB storage type (VARCHAR /
 INTEGER / BIGINT) so geographic codes keep leading zeros and large IDs are
@@ -118,7 +136,24 @@ it lands on a name the metadata declares and the current name is not itself
 declared, so it can never collide with a correctly-named column.
 `missing_codes` takes `list(VAR = c(codes))` and blanks those discrete
 values, for variables whose sentinels do not form one contiguous range (and
-which a single `missing_low`/`missing_high` pair therefore cannot express).</p></dd>
+which a single `missing_low`/`missing_high` pair therefore cannot express);
+an empty vector keeps every value of the variable.
+`fix_mojibake = TRUE` repairs double-encoded UTF-8 text in the character
+columns of the data. `removed_records = list(var = , values = )` moves the
+records whose raw value of `var` is one of `values` to the `"removed"`
+sidecar (see [pumf_sidecar()]). `keep_unlabelled_codes` (`TRUE` or a character
+vector of variables) keeps data values without a value label as a level
+named by the code instead of turning them into `NA`.
+`rejoin_split_records = TRUE` repairs a CSV in which a line break inside a
+field has split records over two lines; `column_encoding = list(CP850 =
+c(...))` decodes the named columns with a code page other than
+`data_encoding`; `text_missing_codes` (numeric codes, as strings) blanks
+those codes where they occur in text columns and records them in the
+`"sentinels"` sidecar under the labels `sentinel_labels` gives them;
+`labels_as_description = TRUE` keeps a source's sentence-long variable
+labels as the `description_en`/`description_fr` columns of the metadata
+and takes the short labels from `labels_supplement` (the CCRI census
+samples).</p></dd>
 
 
 <dt id="arg-bundled-eng-sps-bundle-source-bundle-sps-mask-doc-mask">bundled_eng_sps, bundle_source, bundle_sps_mask, doc_mask<a class="anchor" aria-label="anchor" href="#arg-bundled-eng-sps-bundle-source-bundle-sps-mask-doc-mask"></a></dt>
@@ -134,6 +169,14 @@ the command files the metadata parsers need (e.g. the Canadian Health
 Survey on Seniors, whose CSV zip ships the data alone).</p></dd>
 
 
+<dt id="arg-csv-reader">csv_reader<a class="anchor" aria-label="anchor" href="#arg-csv-reader"></a></dt>
+<dd><p>`"duckdb"` reads a CSV data file with DuckDB's own
+reader instead of `readr` (the default, `"readr"`), so that the records
+never pass through R. Meant for files too large to hold in memory as
+character columns; needs UTF-8 or Latin-1 data and no bootstrap-weight
+file to join.</p></dd>
+
+
 <dt id="arg-borealis">borealis<a class="anchor" aria-label="anchor" href="#arg-borealis"></a></dt>
 <dd><p>A Borealis Dataverse source for the data: a DOI string
 (`"doi:10.5683/SP3/XXXXXX"`) or `list(doi = , files = )`, where the
@@ -141,6 +184,21 @@ optional `files` (file ids or names from [list_borealis_pumf_files()])
 overrides canpumf's automatic choice of data and command files. A
 registry `borealis` source is used only when Statistics Canada has no
 download for the version; pass `get_pumf(..., borealis =)` to force it.</p></dd>
+
+
+<dt id="arg-provenance">provenance<a class="anchor" aria-label="anchor" href="#arg-provenance"></a></dt>
+<dd><p>A named list stating or correcting the provenance the
+build records in the database (see the `"provenance"` sidecar in
+[pumf_sidecar()]): `source`, `source_url`, `source_doi`, `source_title`,
+`downloaded`, `licence`, `licence_url`, `citation`, `note`, each a single
+string. Meant for data deposited in the cache by hand, which has no
+download manifest, and for a licence or title the automatic record gets
+wrong. The same fields can be given in a file `pumf_provenance.csv`
+(columns `field`, `value`) placed beside the raw data in the version
+directory, which wins over this list; both win over what the download
+recorded. The stamp names the fields set this way in `user_fields`. A
+built database is not updated in place: rebuild it with
+`get_pumf(..., refresh = TRUE)` to apply a change.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -161,14 +219,14 @@ than a full replacement.  Use [pumf_registry()] to inspect an existing entry
 as a starting template.</p>
 <p>The custom registry covers parsing and building configuration, plus an
 optional Borealis source (`borealis`); it does not provide a StatCan
-download URL.  For a survey not in [list_canpumf_collection()], either point
+download URL.  For a survey not in [list_pumf_catalogue()], either point
 `borealis` at the dataset on Borealis, or deposit the raw zip (or extracted
 files) under `&lt;cache_path&gt;/&lt;series&gt;/&lt;version&gt;/` first, then call
 `get_pumf(series, version, registry = ...)`.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p>[pumf_registry()], [get_pumf()], [list_pumf_registry()]</p></div>
+    <div class="dont-index"><p>[pumf_registry()], [get_pumf()]</p></div>
     </div>
 
     <div class="section level2">
@@ -191,7 +249,7 @@ files) under `&lt;cache_path&gt;/&lt;series&gt;/&lt;version&gt;/` first, then ca
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
+  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
 </div>
 
     </footer></div>

@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">canpumf</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,7 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/bootstrap_weights.html">Bootstrap weights</a></li>
     <li><a class="dropdown-item" href="../articles/Census.html">Census</a></li>
+    <li><a class="dropdown-item" href="../articles/historical_census.html">Historical Census Data</a></li>
     <li><a class="dropdown-item" href="../articles/LFS.html">LFS</a></li>
     <li><a class="dropdown-item" href="../articles/onboarding.html">Onboarding a new PUMF</a></li>
     <li><a class="dropdown-item" href="../articles/pipeline.html">canpumf Pipeline Architecture</a></li>
@@ -101,9 +102,47 @@ placed in the directory pointed to by the
 <code>canpumf.cache_path</code> option.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">census_2021</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"Census"</span>,version<span class="op">=</span><span class="st">"2021"</span><span class="op">)</span> </span></code></pre></div>
+<p>Statistics Canada codes non-responses in the dollar variables as
+sentinel values: an income of <code>99999999</code> means “not
+applicable” and <code>88888888</code> “not available”. canpumf converts
+these to <code>NA</code>, so <code><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum()</a></code> and <code><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean()</a></code>
+are right without further recoding. The reason is kept in a sidecar
+table, one labelled column per affected variable, that
+<code>pumf_sidecar(tbl, "sentinels")</code> returns on its own or joined
+onto the data.</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/pumf_sidecar.html">pumf_sidecar</a></span><span class="op">(</span><span class="va">census_2021</span>, <span class="st">"sentinels"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">TOTINC</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/collect_pumf.html">collect_pumf</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 2</span></span></span>
+<span><span class="co">#&gt;   TOTINC              n</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> <span style="color: #BB0000;">NA</span>             <span style="text-decoration: underline;">786</span>283</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> Not available    <span style="text-decoration: underline;">3</span>118</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> Not applicable <span style="text-decoration: underline;">191</span>467</span></span>
+<span></span>
+<span><span class="va">census_2021</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/pumf_sidecar.html">pumf_sidecar</a></span><span class="op">(</span><span class="st">"sentinels"</span>, join <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">TOTINC</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">AGEGRP</span>, <span class="va">TOTINC_sentinel</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/collect_pumf.html">collect_pumf</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 39 × 3</span></span></span>
+<span><span class="co">#&gt;    AGEGRP         TOTINC_sentinel     n</span></span>
+<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> 0 to 4 years   Not applicable  <span style="text-decoration: underline;">49</span>068</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> 5 to 6 years   Not applicable  <span style="text-decoration: underline;">21</span>891</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> 7 to 9 years   Not applicable  <span style="text-decoration: underline;">33</span>507</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> 10 to 11 years Not applicable  <span style="text-decoration: underline;">22</span>921</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> 12 to 14 years Not applicable  <span style="text-decoration: underline;">34</span>484</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> 15 to 17 years Not available      78</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> 15 to 17 years Not applicable  <span style="text-decoration: underline;">17</span>111</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> 18 to 19 years Not available      82</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> 18 to 19 years Not applicable   <span style="text-decoration: underline;">2</span>151</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> 20 to 24 years Not available     283</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 29 more rows</span></span></span></code></pre></div>
 <p>As a simple application we look at household maintainer rates by age
 group for select metro areas, using standard weights.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">census_2021</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">CMA</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Vancouver"</span>,<span class="st">"Toronto"</span>,<span class="st">"Montréal"</span>,<span class="st">"Québec"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">PRIHM</span><span class="op">!=</span><span class="st">"Not applicable"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -122,20 +161,20 @@ group for select metro areas, using standard weights.</p>
 <span><span class="co">#&gt; Warning: Missing values are always removed in SQL aggregation functions.</span></span>
 <span><span class="co">#&gt; Use `na.rm = TRUE` to silence this warning</span></span>
 <span><span class="co">#&gt; <span style="color: #555555;">This warning is displayed once every 8 hours.</span></span></span></code></pre></div>
-<p><img src="Census_files/figure-html/unnamed-chunk-3-1.png" class="r-plt" alt="" width="700"></p>
+<p><img src="Census_files/figure-html/unnamed-chunk-4-1.png" class="r-plt" alt="" width="700"></p>
 <p>Census PUMF data is quite rich and fairly accurate when slicing it
 coarsely like this, but it’s always good to check for variability in the
 data. Census PUMF (for the recent years) comes with 16 replication
 weights, and we can look at the range they provide for the
 estimates.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">census_2021</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">CMA</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Vancouver"</span>,<span class="st">"Toronto"</span>,<span class="st">"Montréal"</span>,<span class="st">"Québec"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">PRIHM</span><span class="op">!=</span><span class="st">"Not applicable"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">AGEGRP</span><span class="op">!=</span><span class="st">"Not available"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html" class="external-link">across</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">matches</a></span><span class="op">(</span><span class="st">"WEIGHT|WT\\d+"</span><span class="op">)</span>,<span class="va">sum</span><span class="op">)</span>,</span>
 <span>            .by<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">CMA</span>,<span class="va">AGEGRP</span>,<span class="va">PRIHM</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/collect_pumf.html">collect_pumf</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html" class="external-link">pivot_longer</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">matches</a></span><span class="op">(</span><span class="st">"WT\\d+"</span><span class="op">)</span>,names_to<span class="op">=</span><span class="st">"Weights"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>Share<span class="op">=</span><span class="va">WEIGHT</span><span class="op">/</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">WEIGHT</span><span class="op">)</span>,</span>
 <span>         Share_bsw<span class="op">=</span><span class="va">value</span><span class="op">/</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span>,</span>
@@ -149,12 +188,17 @@ estimates.</p>
 <span>       y<span class="op">=</span><span class="st">"Age group"</span>,</span>
 <span>       x<span class="op">=</span><span class="st">"Household maintainer rate (and replication weight ranges)"</span>,</span>
 <span>       caption<span class="op">=</span><span class="st">"StatCan Census 2021 PUMF"</span><span class="op">)</span> </span></code></pre></div>
-<p><img src="Census_files/figure-html/unnamed-chunk-4-1.png" class="r-plt" alt="" width="700"></p>
+<p><img src="Census_files/figure-html/unnamed-chunk-5-1.png" class="r-plt" alt="" width="700"></p>
 <p>However, if we want a deeper understanding of the robustness of the
 results we can add bootstrap weights, by default
-<code>add_bootstrap_weights</code> will add 500 bootstrap weights and
-save them to the database for later reference.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code>add_bootstrap_weights</code> will add 500 bootstrap weights. They
+cover the whole table, which for the Census is a lot of data to keep in
+a temporary table, so it pays to store them in the database once, from a
+table opened with
+<code>get_pumf("Census", "2021", read_only = FALSE)</code>. Every later
+call, like the one below, then finds the stored weights and only joins
+them.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">census_2021</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">CMA</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Vancouver"</span>,<span class="st">"Toronto"</span>,<span class="st">"Montréal"</span>,<span class="st">"Québec"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">PRIHM</span><span class="op">!=</span><span class="st">"Not applicable"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -162,7 +206,7 @@ save them to the database for later reference.</p>
 <span>  <span class="fu"><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights</a></span><span class="op">(</span><span class="st">"WEIGHT"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html" class="external-link">across</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">matches</a></span><span class="op">(</span><span class="st">"WEIGHT|WT\\d+|CPBSW\\d+"</span><span class="op">)</span>,<span class="va">sum</span><span class="op">)</span>,</span>
 <span>            .by<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">CMA</span>,<span class="va">AGEGRP</span>,<span class="va">PRIHM</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/collect_pumf.html">collect_pumf</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html" class="external-link">pivot_longer</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">matches</a></span><span class="op">(</span><span class="st">"CPBSW\\d+"</span><span class="op">)</span>,names_to<span class="op">=</span><span class="st">"Weights"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>Share<span class="op">=</span><span class="va">WEIGHT</span><span class="op">/</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">WEIGHT</span><span class="op">)</span>,</span>
 <span>         Share_bsw<span class="op">=</span><span class="va">value</span><span class="op">/</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span>,</span>
@@ -176,8 +220,8 @@ save them to the database for later reference.</p>
 <span>       y<span class="op">=</span><span class="st">"Age group"</span>,</span>
 <span>       x<span class="op">=</span><span class="st">"Household maintainer rate (and bootstrap weight ranges)"</span>,</span>
 <span>       caption<span class="op">=</span><span class="st">"StatCan Census 2021 PUMF"</span><span class="op">)</span> </span></code></pre></div>
-<p><img src="Census_files/figure-html/unnamed-chunk-5-1.png" class="r-plt" alt="" width="700"></p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<p><img src="Census_files/figure-html/unnamed-chunk-6-1.png" class="r-plt" alt="" width="700"></p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">census_2021</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/close_pumf.html">close_pumf</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
   </main>
 </div>
@@ -189,7 +233,7 @@ save them to the database for later reference.</p>
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
+  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
 </div>
 
     </footer>

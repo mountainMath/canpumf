@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="index.html">canpumf</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,6 +43,7 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="articles/bootstrap_weights.html">Bootstrap weights</a></li>
     <li><a class="dropdown-item" href="articles/Census.html">Census</a></li>
+    <li><a class="dropdown-item" href="articles/historical_census.html">Historical Census Data</a></li>
     <li><a class="dropdown-item" href="articles/LFS.html">LFS</a></li>
     <li><a class="dropdown-item" href="articles/onboarding.html">Onboarding a new PUMF</a></li>
     <li><a class="dropdown-item" href="articles/pipeline.html">canpumf Pipeline Architecture</a></li>
@@ -87,6 +88,7 @@
 <h2 id="documentation">Documentation<a class="anchor" aria-label="anchor" href="#documentation"></a>
 </h2>
 <p>Please consult the <a href="https://mountainmath.github.io/canpumf/">documentation and example articles</a> for further information.</p>
+<p>Version 0.7.0 consolidated the exported functions: the catalogue listings are now <code>list_pumf_catalogue(source)</code>, the LFS timeline is <code>get_pumf("LFS_TIMELINE")</code>, and the label lookups and PDF cross-check reports are <code><a href="reference/pumf_dictionary.html">pumf_dictionary()</a></code> and <code><a href="reference/pumf_pdf_crosscheck.html">pumf_pdf_crosscheck()</a></code>. The old names still work with a deprecation warning; <code>NEWS.md</code> lists each replacement.</p>
 <p>StatCan publishes an <a href="https://www150.statcan.gc.ca/n1/en/catalogue/71-543-G" class="external-link">official guide to the Labour Force Survey</a> for different vintages of the <a href="https://www23.statcan.gc.ca/imdb/p2SV.pl?Function=getSurvey&amp;SDDS=3701" class="external-link">LFS</a>.</p>
 </div>
 <div class="section level2">
@@ -99,58 +101,81 @@
 </h2>
 <p>On first use PUMF data is imported into DuckDB. By default a PUMF DuckDB connection will be shown in the RStudio (or Positron) Connections Pane once a connection is opened, you control the default behaviour by setting the <code>canpumf.register_connection</code> option in your .Rprofile:</p>
 <pre><code><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span><span class="st">"canpumf.register_connection"</span> <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre>
+<p>Every table carries a permanent <code>pumf_row_id</code> column, the record’s 1-based position in the data file, which links it to its sidecar tables. Statistics Canada codes non-responses in numeric variables as sentinel values (a Census income of <code>9999999</code> means “not applicable”, <code>8888888</code> “not available”). canpumf converts them to <code>NA</code> so that sums and means are right, and keeps the reason in a sidecar table: <code>pumf_sidecar(tbl, "sentinels")</code> returns it, with one labelled column per affected variable, and <code>pumf_sidecar(tbl, "sentinels", join = TRUE)</code> joins it onto the data as <code>&lt;VAR&gt;_sentinel</code> columns. <code>pumf_sidecar(tbl)</code> lists the sidecar tables a survey has, among them <code>"provenance"</code>: one row recording which canpumf built the table, where the data came from (Statistics Canada download URL or Borealis DOI, download date, data file) and the licence they are distributed under. Data you deposit in the cache by hand have no download record; a <code>pumf_provenance.csv</code> beside them (columns <code>field</code>, <code>value</code>: <code>source</code>, <code>licence</code>, <code>citation</code>, …) supplies it, and also corrects a recorded licence or title. The DuckDB file is self-contained: it also holds the bilingual dictionary and, as DuckDB comments, every column’s variable label, so it can be read and cited from any DuckDB client without the package. A variable whose only labels sit on a top code (“75 and more” hours) is kept numeric with the label dropped; <code>pumf_dictionary(tbl, what = "topcodes")</code> lists such values, so a mean or a range can be read with the ceiling in mind.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">census</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"Census"</span>, <span class="st">"2011 (individuals)"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/pumf_sidecar.html">pumf_sidecar</a></span><span class="op">(</span><span class="va">census</span>, <span class="st">"sentinels"</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">count</span><span class="op">(</span><span class="va">TOTINC</span><span class="op">)</span>    <span class="co"># "Not available" vs "Not applicable"</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="basic-usage">Basic usage<a class="anchor" aria-label="anchor" href="#basic-usage"></a>
 </h2>
 <p>Some PUMF data is available from StatCan via direct download and can be accessed directly via <code><a href="reference/get_pumf.html">get_pumf()</a></code>. In other cases, PUMF data must be ordered via EFT and deposited in the cache directory so <code><a href="reference/get_pumf.html">get_pumf()</a></code> can find it.</p>
 <p>PUMF data can also be loaded from the <a href="https://borealisdata.ca" class="external-link">Borealis</a> Dataverse, which hosts the ODESI collection of Statistics Canada PUMFs. Statistics Canada stays the primary source; Borealis is used automatically for vintages StatCan does not post (the 1971–1986 Census PUMFs), and any other Borealis PUMF dataset can be loaded by its DOI:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cat</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/list_borealis_pumf_catalogue.html">list_borealis_pumf_catalogue</a></span><span class="op">(</span><span class="op">)</span>                 <span class="co"># browse the Borealis PUMF collection</span></span>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cat</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/list_pumf_catalogue.html">list_pumf_catalogue</a></span><span class="op">(</span><span class="st">"borealis"</span><span class="op">)</span>             <span class="co"># browse the Borealis PUMF collection</span></span>
 <span><span class="fu"><a href="reference/list_borealis_pumf_files.html">list_borealis_pumf_files</a></span><span class="op">(</span><span class="st">"doi:10.5683/SP3/EZXFNL"</span><span class="op">)</span>   <span class="co"># inspect a dataset's files</span></span>
 <span><span class="va">shs_1997</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"SHS"</span>, <span class="st">"1997"</span>, borealis <span class="op">=</span> <span class="st">"doi:10.5683/SP3/EZXFNL"</span><span class="op">)</span></span></code></pre></div>
 <p>The <code>version</code> names the cache directory, and later calls to <code>get_pumf("SHS", "1997")</code> reopen the Borealis copy. Datasets outside the built-in registry are parsed by auto-detection. If the build warns that a variable’s unmatched values become <code>NA</code>, that variable is usually continuous with only a top-code labelled. Pass <code>registry = pumf_registry_entry(data_fixups = list(force_numeric = c("NUMROOM", "AGEREFP")))</code> together with <code>refresh = TRUE</code> to keep it numeric.</p>
 <p>No account is needed. If the <code>BOREALIS_DATAVERSE_KEY</code> environment variable is set, it is sent to Borealis as the API key, which gives access to restricted files the key’s owner is entitled to.</p>
-<p><code><a href="reference/get_pumf.html">get_pumf()</a></code> downloads (if needed), parses metadata, applies value labels automatically, and returns a lazy <code><a href="https://dplyr.tidyverse.org/reference/tbl.html" class="external-link">dplyr::tbl()</a></code> backed by a local DuckDB database. Call <code><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">dplyr::collect()</a></code> to load into memory.</p>
-<p>Column values are labeled automatically (e.g. province codes become factor levels like <code>"British Columbia"</code>). Column <em>names</em> remain as short coded names by default (e.g. <code>PROV</code>, <code>LFSSTAT</code>). To rename columns to human-readable variable labels, pipe through <code><a href="reference/label_pumf_columns.html">label_pumf_columns()</a></code>:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<p><code><a href="reference/get_pumf.html">get_pumf()</a></code> downloads (if needed), parses metadata, applies value labels automatically, and returns a lazy <code><a href="https://dplyr.tidyverse.org/reference/tbl.html" class="external-link">dplyr::tbl()</a></code> backed by a local DuckDB database. Call <code><a href="reference/collect_pumf.html">collect_pumf()</a></code> (or <code><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">dplyr::collect()</a></code>) to load into memory.</p>
+<p>Column values are labeled automatically (e.g. province codes become factor levels like <code>"British Columbia"</code>). When several codes of one variable carry the same label and at least two of them occur in the data, every one of them gets its code appended (<code>"Other (3)"</code>, <code>"Other (6)"</code>), so no two codes share a level. Column <em>names</em> remain as short coded names by default (e.g. <code>PROV</code>, <code>LFSSTAT</code>). To rename columns to human-readable variable labels, pipe through <code><a href="reference/label_pumf_columns.html">label_pumf_columns()</a></code>:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tbl</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"LFS"</span>, <span class="st">"2022"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/label_pumf_columns.html">label_pumf_columns</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>When done querying, release the DuckDB connection with <code>close_pumf(tbl)</code>.</p>
+<p>Renaming is handy for display but trades away the coded names that code written against the metadata uses. <code><a href="reference/collect_pumf.html">collect_pumf()</a></code> keeps both: it collects the table like <code><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">dplyr::collect()</a></code>, leaves the names alone and attaches each variable label as the column’s <code>label</code> attribute, the convention haven, labelled and the RStudio data viewer share (<code>labelled::look_for()</code>, gt and ggplot helpers pick it up). The collected frame also carries its provenance, so <code><a href="reference/pumf_dictionary.html">pumf_dictionary()</a></code>, <code><a href="reference/pumf_translate.html">pumf_translate()</a></code> and <code><a href="reference/label_pumf_columns.html">label_pumf_columns()</a></code> work on it after the connection is closed:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"SFS"</span>, <span class="st">"2019"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">select</span><span class="op">(</span><span class="va">PREGION</span>, <span class="va">PWEIGHT</span>, <span class="va">PWNETWP</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/collect_pumf.html">collect_pumf</a></span><span class="op">(</span>close <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>        <span class="co"># close = TRUE releases the connection</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">df</span><span class="op">$</span><span class="va">PWNETWP</span>, <span class="st">"label"</span><span class="op">)</span>           <span class="co"># "Net worth (assets less debts)"</span></span>
+<span><span class="fu"><a href="reference/pumf_translate.html">pumf_translate</a></span><span class="op">(</span><span class="va">df</span>, <span class="st">"fra"</span><span class="op">)</span>           <span class="co"># levels and label attributes in French</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="reporting-in-the-other-language">Reporting in the other language<a class="anchor" aria-label="anchor" href="#reporting-in-the-other-language"></a>
+</h3>
+<p>An analysis is usually carried out in one language, but results are sometimes needed in both. Every survey’s metadata is bilingual, so a finished result can be relabelled without a second build. <code><a href="reference/pumf_dictionary.html">pumf_dictionary()</a></code> returns the variable and value labels in both languages, and <code><a href="reference/pumf_translate.html">pumf_translate()</a></code> applies them to a collected data frame: factor levels, values of survey variables, labelled column names and the <code>label</code> attributes of a <code><a href="reference/collect_pumf.html">collect_pumf()</a></code> frame are translated, everything else is left alone. A <code><a href="reference/collect_pumf.html">collect_pumf()</a></code> frame knows its survey, so no <code>dict</code> is needed; pass <code>dict = sfs</code> for a plain <code>collect()</code> result.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">sfs</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"SFS"</span>, <span class="st">"2019"</span><span class="op">)</span></span>
+<span><span class="va">res</span> <span class="op">&lt;-</span> <span class="va">sfs</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">count</span><span class="op">(</span><span class="va">PREGION</span>, wt <span class="op">=</span> <span class="va">PWEIGHT</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/collect_pumf.html">collect_pumf</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/pumf_translate.html">pumf_translate</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">"fra"</span><span class="op">)</span>                 <span class="co"># "Atlantique", "Québec", ...</span></span></code></pre></div>
+<p>Levels the analysis introduced (<code>fct_collapse()</code>, a <code>case_when()</code> recode) are kept and reported once. Add their translations with <code>custom = c(West = "Ouest")</code>, or as a data frame with <code>label_en</code> and <code>label_fr</code> columns.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="label-repair">Label repair<a class="anchor" aria-label="anchor" href="#label-repair"></a>
 </h2>
 <p>Statistics Canada’s shipped command files routinely carry truncated value and variable labels — hard cuts at 60 characters, dropped leading or interior text. The damage is upstream (SAS, SPSS and Stata versions of the same file agree byte for byte), and it is quiet: the codes and frequencies are correct, only the human-readable label is wrong.</p>
 <p>For surveys whose user guide includes a data-dictionary appendix, <code>canpumf</code> parses that appendix and uses it to repair the labels. Because the appendix prints the frequency of every code, the scrape is first reconciled against the actual microdata: a guide whose counts do not reproduce a tabulation of the data <em>and</em> whose printed field positions do not reproduce the command file’s layout is discarded as the wrong document. A label is then only ever replaced when two things hold — the guide’s text demonstrably extends the command file’s, <strong>and</strong> the command file’s labels show the fingerprint of hard truncation (a spike of labels at a fixed ceiling). Without that second test a guide that prints full question wording where the command file carries a hand-written short label would “repair” perfectly good labels into questions. Two functions expose what happened:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gss</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"GSS"</span>, <span class="st">"Cycle 16 (2002)"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># per-variable: did the guide's frequencies reconcile with the data?</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="fu"><a href="reference/pumf_freq_validation.html">pumf_freq_validation</a></span><span class="op">(</span><span class="va">gss</span><span class="op">)</span><span class="op">$</span><span class="va">status</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="fu"><a href="reference/pumf_pdf_crosscheck.html">pumf_pdf_crosscheck</a></span><span class="op">(</span><span class="va">gss</span>, <span class="st">"validation"</span><span class="op">)</span><span class="op">$</span><span class="va">status</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># every divergence found, repaired or not</span></span>
-<span><span class="fu"><a href="reference/pumf_label_repairs.html">pumf_label_repairs</a></span><span class="op">(</span><span class="va">gss</span>, action <span class="op">=</span> <span class="st">"repaired"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/pumf_label_repairs.html">pumf_label_repairs</a></span><span class="op">(</span><span class="va">gss</span>, action <span class="op">=</span> <span class="st">"flagged"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="reference/pumf_pdf_crosscheck.html">pumf_pdf_crosscheck</a></span><span class="op">(</span><span class="va">gss</span>, action <span class="op">=</span> <span class="st">"repaired"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/pumf_pdf_crosscheck.html">pumf_pdf_crosscheck</a></span><span class="op">(</span><span class="va">gss</span>, action <span class="op">=</span> <span class="st">"flagged"</span><span class="op">)</span></span></code></pre></div>
 <p><code>flagged</code> rows are divergences that were recorded but <em>not</em> acted on — most usefully, places where the guide and the command file genuinely disagree rather than one being a truncation of the other. Nothing is repaired silently. Set <code>options(canpumf.pdf_crosscheck = FALSE)</code> to turn the whole step off.</p>
 </div>
 <div class="section level2">
 <h2 id="lfs-data">LFS data<a class="anchor" aria-label="anchor" href="#lfs-data"></a>
 </h2>
 <p>LFS data is organized by year, except for the current year where it is organized by month. To access data for a specific year:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lfs_2022</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"LFS"</span>, <span class="st">"2022"</span><span class="op">)</span></span></code></pre></div>
 <p>This downloads the 2022 LFS PUMF data if needed, parses it, loads labeled data into a shared DuckDB database, and returns a lazy tbl filtered to 2022. To access all LFS data currently in the local database:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lfs_all_local</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"LFS"</span><span class="op">)</span></span></code></pre></div>
 <p>To ensure the local database contains all available LFS versions, use <code>refresh = "auto"</code>. This checks StatCan for versions not yet in the database and imports them:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lfs_all</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"LFS"</span>, refresh <span class="op">=</span> <span class="st">"auto"</span><span class="op">)</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="historical-lfs-19762005">Historical LFS (1976–2005)<a class="anchor" aria-label="anchor" href="#historical-lfs-19762005"></a>
 </h3>
 <p>Statistics Canada posts the LFS PUMF from 2006 onwards. The monthly files for January 1976 to December 2005 are available from the <a href="https://borealisdata.ca" class="external-link">Borealis Dataverse</a> (ODESI) as series <code>"LFS_HIST"</code>. They use the legacy (pre-2017) LFS layout, so they live in their own database rather than being mixed into <code>"LFS"</code>.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lfs_1995_06</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"LFS_HIST"</span>, <span class="st">"1995-06"</span><span class="op">)</span>  <span class="co"># one month</span></span>
 <span><span class="va">lfs_1995</span>    <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"LFS_HIST"</span>, <span class="st">"1995"</span><span class="op">)</span>     <span class="co"># all twelve months of 1995</span></span>
 <span><span class="va">lfs_hist</span>    <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"LFS_HIST"</span>, refresh <span class="op">=</span> <span class="st">"auto"</span><span class="op">)</span>  <span class="co"># all 360 months (large)</span></span></code></pre></div>
@@ -159,15 +184,15 @@
 <div class="section level3">
 <h3 id="one-lfs-timeline-1976-onward">One LFS timeline, 1976 onward<a class="anchor" aria-label="anchor" href="#one-lfs-timeline-1976-onward"></a>
 </h3>
-<p><code><a href="reference/get_lfs_timeline.html">get_lfs_timeline()</a></code> stacks whatever is loaded of <code>"LFS_HIST"</code> and <code>"LFS"</code> into one lazy table with a curated set of common variables. It attaches both databases read-only. By default it loads nothing itself. <code>get_lfs_timeline(refresh = "auto")</code> first loads any newly released months, so an analysis script built on it stays up to date.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">tl</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_lfs_timeline.html">get_lfs_timeline</a></span><span class="op">(</span><span class="op">)</span></span>
+<p><code>get_pumf("LFS_TIMELINE")</code> stacks whatever is loaded of <code>"LFS_HIST"</code> and <code>"LFS"</code> into one lazy table with a curated set of common variables. It attaches both databases read-only. By default it loads nothing itself. <code>get_pumf("LFS_TIMELINE", refresh = "auto")</code> first loads any newly released months, so an analysis script built on it stays up to date.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">tl</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"LFS_TIMELINE"</span><span class="op">)</span></span>
 <span><span class="va">tl</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">SURVMNTH</span> <span class="op">==</span> <span class="fl">6L</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>employed <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">FINALWT</span><span class="op">[</span><span class="va">LFSSTAT</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Employed, at work"</span>,</span>
 <span>                                                         <span class="st">"Employed, absent from work"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>,</span>
 <span>                   .by <span class="op">=</span> <span class="va">SURVYEAR</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="reference/collect_pumf.html">collect_pumf</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/close_pumf.html">close_pumf</a></span><span class="op">(</span><span class="va">tl</span><span class="op">)</span></span></code></pre></div>
 <p>Variables with the same codes in both series carry the current LFS labels. A few are recoded to a common scheme: - <code>LFSSTAT</code>: the three historical unemployment categories are collapsed. - <code>GENDER_SEX</code>: sex and gender are combined. - <code>MARSTAT</code>: four categories; the files before November 1999 only have these four. - <code>CMA</code>: Montréal, Toronto, Vancouver or other, and <code>NA</code> before 1987. - Also recoded: <code>SCHOOLN</code>, <code>AGYOWNK</code>, <code>NAICS_18</code> (18 industry groups), and <code>EDUC</code> (from 1990).</p>
 <p>The hours and wage columns are in plain hours and dollars in both series, and the weight is <code>FINALWT</code>. Occupation and the historical family and spouse variables are left out; use <code><a href="reference/get_pumf.html">get_pumf()</a></code> on each series for those.</p>
@@ -177,7 +202,7 @@
 <h2 id="census-data">Census data<a class="anchor" aria-label="anchor" href="#census-data"></a>
 </h2>
 <p>The canpumf package supports Census PUMF from 1971 through 2021. All releases from 1991 onward are available via direct download from Statistics Canada. Years 1986 and earlier are downloaded automatically from Borealis (English labels only). If you have ordered the Statistics Canada EFT bundle for one of those years and placed it in the cache directory, it is used instead; add <code>"eft"</code> or <code>"borealis"</code> to the version string to pick a source explicitly, e.g. <code>get_pumf("Census", "1971 individuals CMA borealis")</code>.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pumf_2021</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"Census"</span>, <span class="st">"2021"</span><span class="op">)</span></span></code></pre></div>
 <p>By default the package loads the <em>individuals</em> file. Available variants by year:</p>
 <table class="table">
@@ -236,8 +261,33 @@
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pumf_h_2016</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"Census"</span>, <span class="st">"2016 (hierarchical)"</span><span class="op">)</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="the-1881-census-complete-count">The 1881 Census, complete count<a class="anchor" aria-label="anchor" href="#the-1881-census-complete-count"></a>
+</h3>
+<p>The complete-count microdata of the 1881 Census of Canada, published by The Canadian Peoples / Les populations canadiennes (TCP) project <a href="https://doi.org/10.5683/SP3/FXZEVO" class="external-link">on Borealis</a>, is available as series <code>"TCP"</code>. It is not a Statistics Canada PUMF: it holds every enumerated person (4.3 million records, a 1.1 GB file that is downloaded and kept compressed, at 88 MB), with the transcribed names, places and occupations next to the project’s coded variables. Variable labels are available in English and French, value labels in English only.</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">census_1881</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"TCP"</span>, <span class="st">"1881"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># the 1,137 records the project flags for removal (crossed-out rows and the</span></span>
+<span><span class="co"># like) are kept out of the table, in a sidecar</span></span>
+<span><span class="fu"><a href="reference/pumf_sidecar.html">pumf_sidecar</a></span><span class="op">(</span><span class="va">census_1881</span>, <span class="st">"removed"</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="the-1911-census-5-sample-ccri">The 1911 Census, 5% sample (CCRI)<a class="anchor" aria-label="anchor" href="#the-1911-census-5-sample-ccri"></a>
+</h3>
+<p>The Canadian Century Research Infrastructure (CCRI) project’s 5% sample of the 1911 Census is available as series <code>"CCRI"</code>, from the ODESI deposit <a href="https://doi.org/10.5683/SP3/MDTWGJ" class="external-link">on Borealis</a>: 371,373 persons in a sample of dwellings, with the transcribed names, places and occupations next to the project’s coded variables and census geography. It is the only CCRI vintage with an openly downloadable file (1921 to 1951 require access through CCRI). The documentation describes each variable with a sentence; it is kept as the variable’s description, and the short labels are supplied in both languages.</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">census_1911</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"CCRI"</span>, <span class="st">"1911"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># labels and descriptions</span></span>
+<span><span class="fu"><a href="reference/pumf_dictionary.html">pumf_dictionary</a></span><span class="op">(</span><span class="va">census_1911</span>, what <span class="op">=</span> <span class="st">"variables"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># the enumerator's "Blank", "Illegible", ... entries are kept out of the data,</span></span>
+<span><span class="co"># in the sentinel sidecar</span></span>
+<span><span class="fu"><a href="reference/pumf_sidecar.html">pumf_sidecar</a></span><span class="op">(</span><span class="va">census_1911</span>, <span class="st">"sentinels"</span><span class="op">)</span></span></code></pre></div>
+</div>
 </div>
 <div class="section level2">
 <h2 id="verified-datasets">Verified datasets<a class="anchor" aria-label="anchor" href="#verified-datasets"></a>
@@ -285,6 +335,18 @@
 <td>Census of Population (Borealis)</td>
 <td>Census</td>
 <td>1986 (individuals, households, families), 1981 (individuals, households), 1976 (individuals, households, families), 1971 (individuals, households, families — provincial and CMA variants)</td>
+<td align="center">✓ (Borealis)</td>
+</tr>
+<tr>
+<td>Census of Canada 1881, complete count (The Canadian Peoples)</td>
+<td>TCP</td>
+<td>1881</td>
+<td align="center">✓ (Borealis)</td>
+</tr>
+<tr>
+<td>Census of Canada 1911, 5% sample (CCRI)</td>
+<td>CCRI</td>
+<td>1911</td>
 <td align="center">✓ (Borealis)</td>
 </tr>
 <tr>
@@ -360,6 +422,12 @@
 <td align="center">✓</td>
 </tr>
 <tr>
+<td>Canadian Internet Use Survey</td>
+<td>CIUS</td>
+<td>2005, 2007, 2009, 2018, 2020, 2022</td>
+<td align="center">✓</td>
+</tr>
+<tr>
 <td>Participation and Activity Limitation Survey</td>
 <td>PALS</td>
 <td>2001, 2006</td>
@@ -405,14 +473,14 @@
 <a class="anchor" aria-label="anchor" href="#cite-canpumf"></a>
 </h2>
 <p>If you wish to cite the <code>canpumf</code> package in your work:</p>
-<p>von Bergmann, J. (2026), canpumf: Import StatCan PUMF data into R. v0.6.0. DOI 10.32614/CRAN.package.canpumf</p>
+<p>von Bergmann, J. (2026), canpumf: Import StatCan PUMF data into R. v0.7.0. DOI 10.32614/CRAN.package.canpumf</p>
 <p>A BibTeX entry for LaTeX users is</p>
 <pre><code>  @Manual{canpumf,
     author = {Jens {von Bergmann}},
     title = {canpumf: Import StatCan PUMF data into R},
     year = {2026},
     doi = {10.32614/CRAN.package.canpumf},
-    note = {R package version 0.6.0},
+    note = {R package version 0.7.0},
     url = {https://mountainmath.github.io/canpumf/},
   }</code></pre>
 <div class="section level3">
@@ -480,7 +548,7 @@
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
+  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
 </div>
 
     </footer>

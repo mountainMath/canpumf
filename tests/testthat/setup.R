@@ -17,3 +17,7 @@ if (identical(getOption("canpumf.cache_path", ""), "")) {
 # disconnect them.
 options(duckdb.enable_rstudio_connection_pane = FALSE,
         duckdb.force_rstudio_connection_pane  = FALSE)
+
+# Never open a browser (safeconduct) from the tests: a page behind
+# StatCan's Cloudflare check then fails like an unreachable site.
+options(canpumf.browser = FALSE)

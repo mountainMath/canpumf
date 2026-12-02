@@ -14,7 +14,8 @@ pumf_parse_metadata(
   metadata_encoding = NULL,
   refresh = FALSE,
   meta_subdir = NULL,
-  file_mask = NULL
+  file_mask = NULL,
+  layout_file = NULL
 )
 ```
 
@@ -35,6 +36,14 @@ pumf_parse_metadata(
 - refresh:
 
   If `TRUE`, re-parse even if cached metadata exists.
+
+- layout_file:
+
+  Optional regex naming the one command file whose reading card is the
+  record layout (see
+  [`pumf_registry_entry`](https://mountainmath.github.io/canpumf/reference/pumf_registry_entry.md));
+  its layout replaces the one the parsers merged. Defaults to the
+  registry entry's for the primary module.
 
 ## Value
 

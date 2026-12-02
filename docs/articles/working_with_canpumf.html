@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">canpumf</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,7 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/bootstrap_weights.html">Bootstrap weights</a></li>
     <li><a class="dropdown-item" href="../articles/Census.html">Census</a></li>
+    <li><a class="dropdown-item" href="../articles/historical_census.html">Historical Census Data</a></li>
     <li><a class="dropdown-item" href="../articles/LFS.html">LFS</a></li>
     <li><a class="dropdown-item" href="../articles/onboarding.html">Onboarding a new PUMF</a></li>
     <li><a class="dropdown-item" href="../articles/pipeline.html">canpumf Pipeline Architecture</a></li>
@@ -106,24 +107,48 @@ the metadata and creating the local database if needed.</p>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A query:  ?? x 5</span></span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># Database: DuckDB 1.5.4 [root@Darwin 27.0.0:R 4.6.0//Users/jens/data/pumf.data/CHS/2018/CHS_2018.duckdb]</span></span></span>
-<span><span class="co">#&gt;    PUMFID PHHSIZE PAGEGR1 PAGEGR2 PAGEGR3</span></span>
-<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>  </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> 00001  1       No      No      No     </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> 00002  1       No      No      Yes    </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> 00003  1       No      No      No     </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> 00004  1       No      No      No     </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> 00005  1       No      No      No     </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> 00006  1       No      No      No     </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> 00007  4       Yes     Yes     Yes    </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> 00008  2       No      No      Yes    </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> 00009  1       No      No      Yes    </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> 00010  4       No      Yes     Yes</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #949494;"># Database: DuckDB 2.0.1 [root@Darwin 27.2.0:R 4.6.2//Users/jens/data/pumf.data/CHS/2018/CHS_2018.duckdb]</span></span></span>
+<span><span class="co">#&gt;    pumf_row_id PUMFID PHHSIZE PAGEGR1 PAGEGR2</span></span>
+<span><span class="co">#&gt;          <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>  </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span>           1 00001  1       No      No     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span>           2 00002  1       No      No     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span>           3 00003  1       No      No     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span>           4 00004  1       No      No     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span>           5 00005  1       No      No     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span>           6 00006  1       No      No     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span>           7 00007  4       Yes     Yes    </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span>           8 00008  2       No      No     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span>           9 00009  1       No      No     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span>          10 00010  4       No      Yes</span></span></code></pre></div>
 <p>The data comes automatically labelled, but column names are left as
 coded in the data. That makes it easier to work with the data if one is
-very familiar with the particular survey, but can also be a barrier. In
-that case one can apply column labels on the fly.</p>
+very familiar with the particular survey, but can also be a barrier.
+When loading data into memory, <code><a href="../reference/collect_pumf.html">collect_pumf()</a></code> keeps the
+coded names and attaches the variable label to each column as its
+<code>label</code> attribute, where the RStudio viewer,
+<code>labelled::look_for()</code> and table packages find it.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">chs_pumf</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/collect_pumf.html">collect_pumf</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">attr</span>, <span class="st">"label"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; $pumf_row_id</span></span>
+<span><span class="co">#&gt; NULL</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $PUMFID</span></span>
+<span><span class="co">#&gt; [1] "Unique household identifier"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $PHHSIZE</span></span>
+<span><span class="co">#&gt; [1] "Household size"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $PAGEGR1</span></span>
+<span><span class="co">#&gt; [1] "Demographic information - age group: 0 - 17"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $PAGEGR2</span></span>
+<span><span class="co">#&gt; [1] "Demographic information - age group: 18 - 29"</span></span></code></pre></div>
+<p>Alternatively one can apply column labels on the fly.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">chs_pumf</span> <span class="op">&lt;-</span> <span class="va">chs_pumf</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/label_pumf_columns.html">label_pumf_columns</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
@@ -131,22 +156,22 @@ that case one can apply column labels on the fly.</p>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A query:  ?? x 5</span></span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># Database: DuckDB 1.5.4 [root@Darwin 27.0.0:R 4.6.0//Users/jens/data/pumf.data/CHS/2018/CHS_2018.duckdb]</span></span></span>
-<span><span class="co">#&gt;    `Unique household identifier` `Household size` Demographic information - ag…¹</span></span>
-<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                         <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>                         </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> 00001                         1                No                            </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> 00002                         1                No                            </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> 00003                         1                No                            </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> 00004                         1                No                            </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> 00005                         1                No                            </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> 00006                         1                No                            </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> 00007                         4                Yes                           </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> 00008                         2                No                            </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> 00009                         1                No                            </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> 00010                         4                No                            </span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ abbreviated name: ¹​`Demographic information - age group: 0 - 17`</span></span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 2 more variables: `Demographic information - age group: 18 - 29` &lt;fct&gt;,</span></span></span>
-<span><span class="co">#&gt; <span style="color: #949494;">#   `Demographic information - age group: 30 - 64` &lt;fct&gt;</span></span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #949494;"># Database: DuckDB 2.0.1 [root@Darwin 27.2.0:R 4.6.2//Users/jens/data/pumf.data/CHS/2018/CHS_2018.duckdb]</span></span></span>
+<span><span class="co">#&gt;    pumf_row_id Unique household identi…¹ `Household size` Demographic informat…²</span></span>
+<span><span class="co">#&gt;          <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                     <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>                 </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span>           1 00001                     1                No                    </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span>           2 00002                     1                No                    </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span>           3 00003                     1                No                    </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span>           4 00004                     1                No                    </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span>           5 00005                     1                No                    </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span>           6 00006                     1                No                    </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span>           7 00007                     4                Yes                   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span>           8 00008                     2                No                    </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span>           9 00009                     1                No                    </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span>          10 00010                     4                No                    </span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ abbreviated names: ¹​`Unique household identifier`,</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;">#   ²​`Demographic information - age group: 0 - 17`</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 1 more variable: `Demographic information - age group: 18 - 29` &lt;fct&gt;</span></span></span></code></pre></div>
 <p>Applying column labels can make selecting columns more tedious, but
 can also avoid downstream errors in the analysis.</p>
 <div class="section level2">
@@ -162,13 +187,13 @@ reconciled against the actual microdata, and a label is only ever
 replaced when the guide’s text demonstrably extends the command file’s
 <em>and</em> the command file shows the fingerprint of truncation.
 Nothing is repaired silently:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># what the cross-check concluded about this survey's data</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="fu"><a href="../reference/pumf_freq_validation.html">pumf_freq_validation</a></span><span class="op">(</span><span class="va">chs_pumf</span><span class="op">)</span><span class="op">$</span><span class="va">status</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="fu"><a href="../reference/pumf_pdf_crosscheck.html">pumf_pdf_crosscheck</a></span><span class="op">(</span><span class="va">chs_pumf</span>, <span class="st">"validation"</span><span class="op">)</span><span class="op">$</span><span class="va">status</span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt; table of extent 0 &gt;</span></span>
 <span></span>
 <span><span class="co"># every divergence found, repaired or not</span></span>
-<span><span class="fu"><a href="../reference/pumf_label_repairs.html">pumf_label_repairs</a></span><span class="op">(</span><span class="va">chs_pumf</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/pumf_pdf_crosscheck.html">pumf_pdf_crosscheck</a></span><span class="op">(</span><span class="va">chs_pumf</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 0 × 9</span></span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># ℹ 9 variables: kind &lt;chr&gt;, name &lt;chr&gt;, val &lt;chr&gt;, lang &lt;chr&gt;,</span></span></span>
 <span><span class="co">#&gt; <span style="color: #949494;">#   label_command_file &lt;chr&gt;, label_pdf &lt;chr&gt;, action &lt;chr&gt;, reason &lt;chr&gt;,</span></span></span>
@@ -176,10 +201,10 @@ Nothing is repaired silently:</p>
 <p>Both return zero rows here — the CHS ships no user-guide appendix, so
 there is nothing to cross-check against. Surveys that do carry one, such
 as GSS Cycle 16, look very different:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"GSS"</span>, <span class="st">"Cycle 16 (2002)"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/pumf_label_repairs.html">pumf_label_repairs</a></span><span class="op">(</span><span class="va">gss</span>, action <span class="op">=</span> <span class="st">"repaired"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span><span class="fu"><a href="../reference/pumf_pdf_crosscheck.html">pumf_pdf_crosscheck</a></span><span class="op">(</span><span class="va">gss</span>, action <span class="op">=</span> <span class="st">"repaired"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">name</span>, <span class="va">label_command_file</span>, <span class="va">label_pdf</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 1,679 x 3</span></span>
 <span><span class="co">#&gt;   name      label_command_file                                            label_pdf</span></span>
@@ -204,7 +229,7 @@ current renters that did not move in the five years prior to the CHS, or
 those that moved in the prior five years and were renters in their old
 accommodation, as a base and ask what share of these were forced to move
 in a given timeframe.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">renter_chs_pumf</span> <span class="op">&lt;-</span> <span class="va">chs_pumf</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">(</span><span class="va">Tenure</span> <span class="op">==</span> <span class="st">"No"</span> <span class="op">&amp;</span> </span>
 <span>            <span class="va">`Previous accommodations - when move to current dwelling occurred`</span> <span class="op">==</span> <span class="st">"10 or more years ago + Always lived here"</span><span class="op">)</span> <span class="op">|</span> </span>
@@ -213,13 +238,13 @@ in a given timeframe.</p>
 <p>We will also focus on people that did move in the past 5 years, as
 recall bias might make data from longer timeframes less reliable and the
 reported time windows get large.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plot_data</span> <span class="op">&lt;-</span> <span class="va">renter_chs_pumf</span> <span class="op">|&gt;</span> </span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">`Geographic grouping`</span><span class="op">==</span><span class="st">"Vancouver"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">`Previous accommodations - when move to current dwelling occurred`</span>,</span>
 <span>           <span class="va">`Previous accommodations - forced to move`</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>value<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">`Household weight`</span><span class="op">)</span>,.groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>share<span class="op">=</span><span class="va">value</span><span class="op">/</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>value<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">`Household weight`</span>, na.rm<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span>,.groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>share<span class="op">=</span><span class="va">value</span><span class="op">/</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">value</span>, na.rm<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">`Previous accommodations - forced to move`</span><span class="op">==</span><span class="st">"Yes"</span>,</span>
 <span>         <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"10"</span>,<span class="va">`Previous accommodations - when move to current dwelling occurred`</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -231,10 +256,7 @@ reported time windows get large.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title<span class="op">=</span><span class="st">"Vancouver renters forced to move"</span>,</span>
 <span>       x<span class="op">=</span><span class="st">"When move to current dwelling occurred"</span>,</span>
 <span>       y<span class="op">=</span><span class="st">"Share of current renters"</span>,</span>
-<span>       caption<span class="op">=</span><span class="st">"StatCan CHS PUMF 2018"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: Missing values are always removed in SQL aggregation functions.</span></span>
-<span><span class="co">#&gt; Use `na.rm = TRUE` to silence this warning</span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">This warning is displayed once every 8 hours.</span></span></span></code></pre></div>
+<span>       caption<span class="op">=</span><span class="st">"StatCan CHS PUMF 2018"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="working_with_canpumf_files/figure-html/fig-yvr-renters-forced-moves-1.png" class="r-plt" alt="Vancouver renters forced to move" width="700"></p>
 <p>This looks interesting in that there seem to be distinct periods when
 the frequency of being forced to move changed, recognizing that longer
@@ -247,25 +269,32 @@ estimates are. Some PUMF data ship with bootstrap weights to facilitate
 this, when this is not the case the <strong>canpumf</strong> package
 fills the gap via the <code>add_bootstrap_weights</code> function. By
 default it adds 500 bootstrap weights. The function can act on a
-database connection or a tibble. If it’s a database connection, then the
-weights get stored in the database by default and will be re-used on
-subsequent calls without the need to re-generate them.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+database table or a tibble.</p>
+<p>For a database table the weights are kept in a table of their own and
+joined to the table passed in, so the filter and the column labels we
+applied above stay in place. <code>get_pumf</code> opens the database
+read-only, and in that case the weights go to a temporary table that
+lasts until the connection is closed; the <code>seed</code> makes them
+the same in every session. To generate them only once, open the table
+with <code>get_pumf("CHS", "2018", read_only = FALSE)</code> and add the
+weights there: they are then stored in the database and re-used by every
+later call, on read-only tables too. The <em>Bootstrap weights</em>
+vignette has the details.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">renter_chs_pumf</span> <span class="op">&lt;-</span> <span class="va">renter_chs_pumf</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights</a></span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"Household weight"</span>, seed<span class="op">=</span><span class="fl">42</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plot_data</span> <span class="op">&lt;-</span> <span class="va">renter_chs_pumf</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights</a></span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"Household weight"</span>, seed<span class="op">=</span><span class="fl">42</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">`Geographic grouping`</span><span class="op">==</span><span class="st">"Vancouver"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html" class="external-link">across</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">matches</a></span><span class="op">(</span><span class="st">"CPBSW\\d+|Household weight"</span><span class="op">)</span>,<span class="va">sum</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html" class="external-link">across</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">matches</a></span><span class="op">(</span><span class="st">"CPBSW\\d+|Household weight"</span><span class="op">)</span>,\<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">x</span>, na.rm<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>            .by<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">`Previous accommodations - when move to current dwelling occurred`</span>,</span>
 <span>                  <span class="va">`Previous accommodations - forced to move`</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/collect_pumf.html">collect_pumf</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html" class="external-link">pivot_longer</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">matches</a></span><span class="op">(</span><span class="st">"CPBSW\\d+|Household weight"</span><span class="op">)</span>,names_to<span class="op">=</span><span class="st">"weights"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">weights</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>share<span class="op">=</span><span class="va">value</span><span class="op">/</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">`Previous accommodations - forced to move`</span><span class="op">==</span><span class="st">"Yes"</span>,</span>
 <span>         <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"10"</span>,<span class="va">`Previous accommodations - when move to current dwelling occurred`</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: The input tbl has dplyr operations (select, group_by, etc.) that</span></span>
-<span><span class="co">#&gt; cannot be replayed on the BSW view — they would drop BSW columns or change</span></span>
-<span><span class="co">#&gt; aggregation semantics. Apply them manually to the returned tbl.</span></span>
 <span></span>
 <span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">plot_data</span>,<span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x<span class="op">=</span><span class="va">`Previous accommodations - when move to current dwelling occurred`</span>,y<span class="op">=</span><span class="va">share</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -288,15 +317,14 @@ been in a different metro are. The CHS does have some data on the
 location of the previous residence, but only note if it was in the same
 or a different city, not metro area. We can add this variable in to see
 what effect it has.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plot_data</span> <span class="op">&lt;-</span> <span class="va">renter_chs_pumf</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights</a></span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"Household weight"</span>, seed<span class="op">=</span><span class="fl">42</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">`Geographic grouping`</span><span class="op">==</span><span class="st">"Vancouver"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html" class="external-link">across</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">matches</a></span><span class="op">(</span><span class="st">"CPBSW\\d+|Household weight"</span><span class="op">)</span>,<span class="va">sum</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html" class="external-link">across</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">matches</a></span><span class="op">(</span><span class="st">"CPBSW\\d+|Household weight"</span><span class="op">)</span>,\<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">x</span>, na.rm<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>            .by<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">`Previous accommodations - when move to current dwelling occurred`</span>,</span>
 <span>                  <span class="va">`Previous accommodations - location of previous dwelling`</span>,</span>
 <span>                  <span class="va">`Previous accommodations - forced to move`</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/collect_pumf.html">collect_pumf</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html" class="external-link">pivot_longer</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">matches</a></span><span class="op">(</span><span class="st">"CPBSW\\d+|Household weight"</span><span class="op">)</span>,names_to<span class="op">=</span><span class="st">"weights"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">`Previous accommodations - location of previous dwelling`</span>,</span>
 <span>           <span class="va">weights</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -304,9 +332,6 @@ what effect it has.</p>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">`Previous accommodations - forced to move`</span><span class="op">==</span><span class="st">"Yes"</span>,</span>
 <span>         <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"10"</span>,<span class="va">`Previous accommodations - when move to current dwelling occurred`</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>`Location of previous dwelling` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">gsub</a></span><span class="op">(</span><span class="st">"\\.\\.\\..+$"</span>,<span class="st">""</span>,<span class="va">`Previous accommodations - location of previous dwelling`</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: The input tbl has dplyr operations (select, group_by, etc.) that</span></span>
-<span><span class="co">#&gt; cannot be replayed on the BSW view — they would drop BSW columns or change</span></span>
-<span><span class="co">#&gt; aggregation semantics. Apply them manually to the returned tbl.</span></span>
 <span></span>
 <span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">plot_data</span>,<span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x<span class="op">=</span><span class="va">`Previous accommodations - when move to current dwelling occurred`</span>,</span>
@@ -325,10 +350,9 @@ people moving within the same city. It will take more digging through
 the data to see what might cause this.</p>
 <p>One way to contextualize this is to compare it to other Canadian
 CMAs.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plot_data</span> <span class="op">&lt;-</span> <span class="va">renter_chs_pumf</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights</a></span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"Household weight"</span>, seed<span class="op">=</span><span class="fl">42</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/collect_pumf.html">collect_pumf</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">`Geographic grouping`</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Vancouver"</span>,<span class="st">"Toronto"</span>,<span class="st">"Montréal"</span>,<span class="st">"Calgary"</span>,<span class="st">"Ottawa-Gatineau"</span>,<span class="st">"Winnipeg"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">`Previous accommodations - when move to current dwelling occurred`</span>,</span>
 <span>           <span class="va">`Previous accommodations - location of previous dwelling`</span>,</span>
@@ -343,16 +367,6 @@ CMAs.</p>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">`Previous accommodations - forced to move`</span><span class="op">==</span><span class="st">"Yes"</span>,</span>
 <span>         <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"10"</span>,<span class="va">`Previous accommodations - when move to current dwelling occurred`</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>`Location of previous dwelling` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">gsub</a></span><span class="op">(</span><span class="st">"\\/town.+$"</span>,<span class="st">""</span>,<span class="va">`Previous accommodations - location of previous dwelling`</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Replicate 50 / 500 ...</span></span>
-<span><span class="co">#&gt;   Replicate 100 / 500 ...</span></span>
-<span><span class="co">#&gt;   Replicate 150 / 500 ...</span></span>
-<span><span class="co">#&gt;   Replicate 200 / 500 ...</span></span>
-<span><span class="co">#&gt;   Replicate 250 / 500 ...</span></span>
-<span><span class="co">#&gt;   Replicate 300 / 500 ...</span></span>
-<span><span class="co">#&gt;   Replicate 350 / 500 ...</span></span>
-<span><span class="co">#&gt;   Replicate 400 / 500 ...</span></span>
-<span><span class="co">#&gt;   Replicate 450 / 500 ...</span></span>
-<span><span class="co">#&gt;   Replicate 500 / 500 ...</span></span>
 <span></span>
 <span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">plot_data</span>,<span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x<span class="op">=</span><span class="va">`Previous accommodations - when move to current dwelling occurred`</span>,</span>
@@ -387,7 +401,7 @@ this will have to do.</p>
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
+  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
 </div>
 
     </footer>

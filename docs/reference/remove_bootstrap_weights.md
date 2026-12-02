@@ -1,11 +1,11 @@
-# Remove bootstrap weight tables and views from a PUMF DuckDB database
+# Remove bootstrap weight tables from a PUMF DuckDB database
 
 Drops the bootstrap weight table(s) created by
-\[add_bootstrap_weights()\] and their companion VIEWs from the DuckDB
-file. When all BSW tables have been removed and the main survey table
-has a \`pumf_row_id\` column (added automatically by
-\[add_bootstrap_weights()\] when no natural key was available), that
-column is also dropped.
+\[add_bootstrap_weights()\]. The temporary tables of a read-only
+connection are always dropped. Weights stored in the DuckDB file are
+dropped only through a write connection (\`get_pumf(..., read_only =
+FALSE)\`); on a read-only connection they are left in place and the
+function says so.
 
 ## Usage
 
@@ -24,18 +24,18 @@ remove_bootstrap_weights(tbl, weight_col = NULL)
 
   Name of the weight column whose BSW table should be removed (e.g.
   \`"PWEIGHT"\`). If \`NULL\` (default), \*\*all\*\* bootstrap weight
-  tables (and their companion VIEWs) are removed.
+  tables are removed.
 
 ## Value
 
-A lazy \`dplyr::tbl()\` backed by the original physical survey table
-(without BSW columns), with a fresh read-only DuckDB connection.
+A lazy \`dplyr::tbl()\` of the survey table (without BSW columns) on the
+connection of \`tbl\`.
 
 ## Details
 
-Like \[add_bootstrap_weights()\], this function requires brief exclusive
-write access: the read-only connection backing \`tbl\` is shut down, the
-tables are dropped, and a fresh read-only connection is returned.
+Like \[add_bootstrap_weights()\], the function works on the connection
+of \`tbl\` and never closes it. Tables that \[add_bootstrap_weights()\]
+returned for the removed weights can no longer be queried.
 
 ## See also
 
@@ -49,10 +49,22 @@ sfs <- get_pumf("SFS", "2019")
 if (!is.null(sfs)) {
   sfs_bsw <- add_bootstrap_weights(sfs, weight_col = "PWEIGHT", seed = 1L)
   # Remove only the PWEIGHT BSW table
-  sfs_clean <- remove_bootstrap_weights(sfs_bsw, weight_col = "PWEIGHT")
-  close_pumf(sfs_clean)
+  sfs <- remove_bootstrap_weights(sfs_bsw, weight_col = "PWEIGHT")
+  close_pumf(sfs)
 }
-#> Dropping view 'eng_EFAM_PUMF_bsw_pweight'...
-#> Dropping bootstrap weight table 'pumf_bsw_pweight'...
+#> Generating 500 CPBSW replicates for 10422 observations...
+#>   Replicate 50 / 500 ...
+#>   Replicate 100 / 500 ...
+#>   Replicate 150 / 500 ...
+#>   Replicate 200 / 500 ...
+#>   Replicate 250 / 500 ...
+#>   Replicate 300 / 500 ...
+#>   Replicate 350 / 500 ...
+#>   Replicate 400 / 500 ...
+#>   Replicate 450 / 500 ...
+#>   Replicate 500 / 500 ...
+#> The bootstrap weights are in a temporary table: 'tbl' is on a read-only connection, so they last until it is closed.
+#> Open the table with get_pumf(..., read_only = FALSE) to store them in the database.
+#> Dropping temporary bootstrap weight table 'tmp_pumf_bsw_pweight'...
 # }
 ```

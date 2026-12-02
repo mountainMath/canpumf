@@ -57,15 +57,15 @@ main <- get_pumf("GSS", "Cycle 16 (2002)")  # primary module (MAIN), carries WGH
 
 main |> select(1:5) |> head()
 #> # A query:  ?? x 5
-#> # Database: DuckDB 1.5.4 [root@Darwin 27.0.0:R 4.6.0//Users/jens/data/pumf.data/GSS/Cycle 16 (2002)/GSS_Cycle_16__2002_.duckdb]
-#>   RECID WGHT_PER AGE_2001_GR5      AGE_2001_GR10     SEX   
-#>   <dbl>    <dbl> <fct>             <fct>             <fct> 
-#> 1     1     367. 45 to 49          45 to 54          Female
-#> 2     2     234. 65 to 69          65 to 74          Male  
-#> 3     3     142. 80 years and over 75 years and over Male  
-#> 4     4     500. 45 to 49          45 to 54          Male  
-#> 5     5     828. 55 to 59          55 to 64          Male  
-#> 6     6     762. 45 to 49          45 to 54          Female
+#> # Database: DuckDB 2.0.1 [root@Darwin 27.2.0:R 4.6.2//Users/jens/data/pumf.data/GSS/Cycle 16 (2002)/GSS_Cycle_16__2002_.duckdb]
+#>   pumf_row_id RECID WGHT_PER AGE_2001_GR5      AGE_2001_GR10    
+#>         <dbl> <dbl>    <dbl> <fct>             <fct>            
+#> 1           1     1     367. 45 to 49          45 to 54         
+#> 2           2     2     234. 65 to 69          65 to 74         
+#> 3           3     3     142. 80 years and over 75 years and over
+#> 4           4     4     500. 45 to 49          45 to 54         
+#> 5           5     5     828. 55 to 59          55 to 64         
+#> 6           6     6     762. 45 to 49          45 to 54
 ```
 
 Everything you already know about
@@ -73,8 +73,8 @@ Everything you already know about
 output applies to the primary module: values come pre-labelled,
 [`label_pumf_columns()`](https://mountainmath.github.io/canpumf/reference/label_pumf_columns.md)
 renames columns to their human-readable labels, and
-[`dplyr::collect()`](https://dplyr.tidyverse.org/reference/compute.html)
-pulls a local tibble.
+[`collect_pumf()`](https://mountainmath.github.io/canpumf/reference/collect_pumf.md)
+pulls a local tibble with the labels attached as column attributes.
 
 ## Opening a sibling module
 
@@ -93,24 +93,24 @@ cg4 <- pumf_module(main, "CG4")   # the caregiving module
 
 cg4 |> select(1:5) |> head()
 #> # A query:  ?? x 5
-#> # Database: DuckDB 1.5.4 [root@Darwin 27.0.0:R 4.6.0//Users/jens/data/pumf.data/GSS/Cycle 16 (2002)/GSS_Cycle_16__2002_.duckdb]
-#>   RECID PERSONID CG4_FR_Q100_C                           CG4_FR_Q104 CG4_FR_Q105
-#>   <dbl>    <dbl> <fct>                                   <fct>       <fct>      
-#> 1     6        1 Neighbour of respondent                 Not asked   Not asked  
-#> 2     7        1 Father of respondent                    No          Not asked  
-#> 3    10        1 Aunt of respondent                      Not asked   Not asked  
-#> 4    14        1 Close friend of respondent              Not asked   Not asked  
-#> 5    14        2 Other (Do not include organizations he… Not asked   Not asked  
-#> 6    14        3 Other (Do not include organizations he… Not asked   Not asked
+#> # Database: DuckDB 2.0.1 [root@Darwin 27.2.0:R 4.6.2//Users/jens/data/pumf.data/GSS/Cycle 16 (2002)/GSS_Cycle_16__2002_.duckdb]
+#>   pumf_row_id RECID PERSONID CG4_FR_Q100_C                           CG4_FR_Q104
+#>         <dbl> <dbl>    <dbl> <fct>                                   <fct>      
+#> 1           1     6        1 Neighbour of respondent                 Not asked  
+#> 2           2     7        1 Father of respondent                    No         
+#> 3           3    10        1 Aunt of respondent                      Not asked  
+#> 4           4    14        1 Close friend of respondent              Not asked  
+#> 5           5    14        2 Other (Do not include organizations he… Not asked  
+#> 6           6    14        3 Other (Do not include organizations he… Not asked
 ```
 
 ## Joining modules for analysis
 
 Because both tbls share one connection, the join runs entirely inside
 DuckDB — nothing is pulled into R until you
-[`collect()`](https://dplyr.tidyverse.org/reference/compute.html). The
-respondent-level survey weight lives only on the primary module, so a
-typical pattern is to join the detail module to the columns you need
+[`collect_pumf()`](https://mountainmath.github.io/canpumf/reference/collect_pumf.md).
+The respondent-level survey weight lives only on the primary module, so
+a typical pattern is to join the detail module to the columns you need
 from `main`:
 
 ``` r
@@ -123,7 +123,7 @@ joined <- cg4 |>
 
 joined |>
   summarise(weighted_n = sum(WGHT_PER, na.rm = TRUE)) |>
-  collect()
+  collect_pumf()
 #> # A tibble: 1 × 1
 #>   weighted_n
 #>        <dbl>
@@ -156,7 +156,7 @@ diary <- pumf_module(shs, "Diary")        # one row per purchase, same connectio
 diary |>
   inner_join(shs |> select(CASEID), by = "CASEID") |>
   tally() |>
-  collect()
+  collect_pumf()
 #> # A tibble: 1 × 1
 #>       n
 #>   <dbl>
@@ -179,18 +179,17 @@ close_pumf(shs)
 
 ## Database connections
 
-Alternatively the same functionality can be achieved by opening a
-general database connection that does not immediately select tables, and
-then manually select appropriate subtables:
+Alternatively, the database connection behind any tbl gives access to
+every table in the file, which can then be selected manually:
 
 ``` r
 
-con<-get_pumf_connection("SHS", "2017") 
-#> Connected to DuckDB (read-write). Available tables: eng_Diary, eng_Interview.
-#> Disconnect with DBI::dbDisconnect(con, shutdown = TRUE) when done.
+con <- dbplyr::remote_con(get_pumf("SHS", "2017"))
 
 DBI::dbListTables(con)
-#> [1] "eng_Diary"     "eng_Interview"
+#> [1] "eng_Diary"                    "eng_Interview"               
+#> [3] "pumf_build_info"              "pumf_sentinels_eng_Diary"    
+#> [5] "pumf_sentinels_eng_Interview"
 ```
 
 ``` r
@@ -209,6 +208,6 @@ close_pumf(con)
   surveys (`RECID`, `PUMFID`, `MICRO_ID`, `CASEID`, `IDNUM`).
 - [`label_pumf_columns()`](https://mountainmath.github.io/canpumf/reference/label_pumf_columns.md)
   and
-  [`pumf_var_labels()`](https://mountainmath.github.io/canpumf/reference/pumf_var_labels.md)
+  [`pumf_dictionary()`](https://mountainmath.github.io/canpumf/reference/pumf_dictionary.md)
   are module-aware: each module is labelled from its own metadata even
   though all modules share one connection.

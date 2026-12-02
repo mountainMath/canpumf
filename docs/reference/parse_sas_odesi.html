@@ -11,7 +11,7 @@ program per language:"><meta property="og:image" content="https://mountainmath.g
 
     <a class="navbar-brand me-2" href="../index.html">canpumf</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -24,6 +24,7 @@ program per language:"><meta property="og:image" content="https://mountainmath.g
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/bootstrap_weights.html">Bootstrap weights</a></li>
     <li><a class="dropdown-item" href="../articles/Census.html">Census</a></li>
+    <li><a class="dropdown-item" href="../articles/historical_census.html">Historical Census Data</a></li>
     <li><a class="dropdown-item" href="../articles/LFS.html">LFS</a></li>
     <li><a class="dropdown-item" href="../articles/onboarding.html">Onboarding a new PUMF</a></li>
     <li><a class="dropdown-item" href="../articles/pipeline.html">canpumf Pipeline Architecture</a></li>
@@ -76,7 +77,9 @@ program per language:</p>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>`list(variables, codes, layout)` in the canonical schema. Variables
-  with a value format are typed `"character"`, the rest `"numeric"`.</p>
+  read with `$` or carrying a value label are typed `"character"`, the rest
+  (including those whose format labels special missing values only)
+  `"numeric"`.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -95,6 +98,20 @@ DATA OUT.x; INFILE 'x.txt' LRECL = 134;
 <p>Formats are tied to variables by the `FORMAT var fmt.` statements, so a
 French program (same format names, same variables) supplies `label_fr` by
 position-independent `(name, val)` matching.</p>
+<p>A program may also declare missing values the SAS way (the CCRI census
+samples): the format labels special missing values (`.D='Blank'`) and the
+DATA step recodes the data value to them:</p>
+<p>“`
+  Value  V37_F
+    1='Male'
+    .D='Blank'
+  ;
+  IF  SEX = 99999001  THEN  SEX = .D ;
+“`</p>
+<p>Each recode becomes a code row under the data value (`99999001`, "Blank"),
+and the span of a variable's recoded values its missing range.  A recode
+whose target has no label (a variable without a format) contributes to the
+range only.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
@@ -106,7 +123,7 @@ position-independent `(name, val)` matching.</p>
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
+  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
 </div>
 
     </footer></div>
