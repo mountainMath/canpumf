@@ -9,7 +9,7 @@ or English code labels emit warnings.
 ## Usage
 
 ``` r
-merge_metadata(parsed_list)
+merge_metadata(parsed_list, layout_override = NULL)
 ```
 
 ## Arguments

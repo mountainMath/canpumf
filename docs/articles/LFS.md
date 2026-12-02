@@ -33,22 +33,21 @@ direct download.
 
 ``` r
 
-list_canpumf_collection() |> 
-  filter(Acronym=="LFS")
-#> # A tibble: 93 × 5
-#>    Title               Acronym Version `Survey Number` url                      
-#>    <chr>               <chr>   <chr>   <chr>           <chr>                    
-#>  1 Labour Force Survey LFS     2026-08 3701            https://www150.statcan.g…
-#>  2 Labour Force Survey LFS     2026-07 3701            https://www150.statcan.g…
-#>  3 Labour Force Survey LFS     2026-06 3701            https://www150.statcan.g…
-#>  4 Labour Force Survey LFS     2026-05 3701            https://www150.statcan.g…
-#>  5 Labour Force Survey LFS     2026-04 3701            https://www150.statcan.g…
-#>  6 Labour Force Survey LFS     2026-03 3701            https://www150.statcan.g…
-#>  7 Labour Force Survey LFS     2026-02 3701            https://www150.statcan.g…
-#>  8 Labour Force Survey LFS     2026-01 3701            https://www150.statcan.g…
-#>  9 Labour Force Survey LFS     2025    3701            https://www150.statcan.g…
-#> 10 Labour Force Survey LFS     2024    3701            https://www150.statcan.g…
-#> # ℹ 83 more rows
+list_pumf_catalogue("lfs")
+#> # A tibble: 30 × 3
+#>    Date           version url                                                   
+#>    <chr>          <chr>   <chr>                                                 
+#>  1 October 2026   2026-10 https://www150.statcan.gc.ca/n1/pub/71m0001x/2021001/…
+#>  2 September 2026 2026-09 https://www150.statcan.gc.ca/n1/pub/71m0001x/2021001/…
+#>  3 August 2026    2026-08 https://www150.statcan.gc.ca/n1/pub/71m0001x/2021001/…
+#>  4 July 2026      2026-07 https://www150.statcan.gc.ca/n1/pub/71m0001x/2021001/…
+#>  5 June 2026      2026-06 https://www150.statcan.gc.ca/n1/pub/71m0001x/2021001/…
+#>  6 May 2026       2026-05 https://www150.statcan.gc.ca/n1/pub/71m0001x/2021001/…
+#>  7 April 2026     2026-04 https://www150.statcan.gc.ca/n1/pub/71m0001x/2021001/…
+#>  8 March 2026     2026-03 https://www150.statcan.gc.ca/n1/pub/71m0001x/2021001/…
+#>  9 February 2026  2026-02 https://www150.statcan.gc.ca/n1/pub/71m0001x/2021001/…
+#> 10 January 2026   2026-01 https://www150.statcan.gc.ca/n1/pub/71m0001x/2021001/…
+#> # ℹ 20 more rows
 ```
 
 The second one fetches and loads the LFS data. For example, to download
@@ -62,7 +61,7 @@ lfs_2022 |>
   select(1:5) |>
   head(10)
 #> # A query:  ?? x 5
-#> # Database: DuckDB 1.5.4 [root@Darwin 27.0.0:R 4.6.0//Users/jens/data/pumf.data/LFS/LFS.duckdb]
+#> # Database: DuckDB 2.0.1 [root@Darwin 27.2.0:R 4.6.2//Users/jens/data/pumf.data/LFS/LFS.duckdb]
 #>    REC_NUM SURVYEAR SURVMNTH LFSSTAT                    PROV            
 #>      <int>    <int>    <int> <fct>                      <fct>           
 #>  1       1     2022        1 Not in labour force        Quebec          
@@ -85,6 +84,9 @@ Values come labelled, but columns are not. People working regularly with
 the LFS data will likely want to keep the short default column names,
 they can be converted to human readable column labels using
 `label_pumf_columns` function.
+([`collect_pumf()`](https://mountainmath.github.io/canpumf/reference/collect_pumf.md)
+is the alternative when loading into memory: it keeps the coded names
+and attaches the labels as column attributes.)
 
 ``` r
 
@@ -104,7 +106,7 @@ collect, so they just get generated in memory for the resulting tibble.
 
 lfs_2022_02_data <- lfs_2022 |> 
   filter(`Survey month`==2) |>
-  collect() |>
+  collect_pumf() |>
   add_bootstrap_weights(weight_col = "Standard final weight", seed = 42)
 #>   Replicate 50 / 500 ...
 #>   Replicate 100 / 500 ...
@@ -240,8 +242,8 @@ lfs_pumf <- get_pumf("LFS", refresh="auto")
 We can now easily extract time series data, we want to perform as many
 operations as possible at the database level. There are several
 convenience functions when working with the LFS data, one is
-`add_lfs_SURVDATE` which adds a `SURVDATE` column based on the survey
-year and month.
+[`add_lfs_columns()`](https://mountainmath.github.io/canpumf/reference/add_lfs_columns.md),
+which adds a `SURVDATE` column based on the survey year and month.
 
 ``` r
 
@@ -251,7 +253,7 @@ unemployment_stats <- lfs_pumf |>
   mutate(jd=case_when(is.na(DURJLESS) ~ "Not applicable",
                       DURJLESS<12 ~ "Less than one year",
                       TRUE ~ "One year or more")) |>
-  add_lfs_SURVDATE() |>
+  add_lfs_columns("SURVDATE") |>
   summarize(Count=sum(FINALWT),.by=c(SURVDATE,jd,AGE_12)) |>
   mutate(Share=Count/sum(Count),.by=c(SURVDATE,AGE_12)) |>
   filter(jd!="Not applicable")
@@ -273,8 +275,9 @@ unemployment_stats |>
 
 ![](LFS_files/figure-html/unnamed-chunk-11-1.png)
 
-Before plotting we could call `collect`, but this does not need to be
-done explicitly.
+Before plotting we could call
+[`collect_pumf()`](https://mountainmath.github.io/canpumf/reference/collect_pumf.md),
+but this does not need to be done explicitly.
 
 Because the data is efficiently organised in DuckDB, this query runs
 quite fast despite no explicit indexing of the database, taking less
@@ -292,15 +295,14 @@ microbenchmark::microbenchmark(collect(unemployment_stats)) |>
 
 The SEX variable has been recategorized into the GENDER concept starting
 in 2011, older LFS PUMF data still uses SEX. We can harmonize this by
-coalescing the values to create a new `GENDER_SEX` column as done by the
-convenience function `add_lfs_GENDER_SEX`.
+coalescing the values to create a new `GENDER_SEX` column as done by
+`add_lfs_columns("GENDER_SEX")`.
 
 ``` r
 
 lfs_pumf |> 
   filter(LFSSTAT !="Not in labour force") |>
-  add_lfs_SURVDATE() |>
-  add_lfs_GENDER_SEX() |>
+  add_lfs_columns() |>
   summarise(Count=sum(FINALWT),.by=c(SURVDATE,LFSSTAT,GENDER_SEX)) |>
   mutate(Share=Count/sum(Count),.by=c(SURVDATE,GENDER_SEX)) |>
   filter(LFSSTAT=="Unemployed") |>
@@ -334,7 +336,7 @@ appended to one shared database.
 lfs_hist_1995_06 <- get_pumf("LFS_HIST", "1995-06")  # one month
 lfs_hist_1995_06 |> 
   count(LFSSTAT, wt = FWEIGHT) |>
-  collect()
+  collect_pumf()
 #> # A tibble: 6 × 2
 #>   LFSSTAT                             n
 #>   <fct>                           <dbl>
@@ -358,39 +360,43 @@ lfs_hist <- get_pumf("LFS_HIST", refresh = "auto")
 
 The two series cannot be stacked as they are. The column sets differ,
 some variables are coded differently, and the current LFS stores hours
-in tenths and wages in cents.
-[`get_lfs_timeline()`](https://mountainmath.github.io/canpumf/reference/get_lfs_timeline.md)
-does that work. It combines whatever has been loaded of `"LFS_HIST"` and
-`"LFS"` into one lazy table with a curated set of common variables, and
-`SOURCE` records which series a row came from. The two databases are
-opened read-only, and nothing is copied or loaded.
+in tenths and wages in cents. `get_pumf("LFS_TIMELINE")` does that work.
+It combines whatever has been loaded of `"LFS_HIST"` and `"LFS"` into
+one lazy table with a curated set of common variables, and `SOURCE`
+records which series a row came from. The two databases are opened
+read-only, and nothing is copied or loaded.
 
 By default the timeline uses only what has already been loaded. With
 `refresh = "auto"` it first loads every available month of either series
 that is not yet in the cache. An analysis script that starts with
-`get_lfs_timeline(refresh = "auto")` therefore always picks up the
-latest LFS release. When everything is current this only checks the list
-of available versions.
+`get_pumf("LFS_TIMELINE", refresh = "auto")` therefore always picks up
+the latest LFS release. When everything is current this only checks the
+list of available versions.
 
 ``` r
 
-lfs_tl <- get_lfs_timeline(refresh = "auto")
-#> LFS timeline: LFS_HIST 1976-01..2005-12 (360 versions); LFS 2006..2026-08 (28 versions).
-pumf_var_labels(lfs_tl)
-#> # A tibble: 57 × 3
-#>    name     label_en                                           label_fr         
-#>    <chr>    <chr>                                              <chr>            
-#>  1 SOURCE   Source series                                      Série source     
-#>  2 SURVYEAR Survey year                                        Année d'enquête  
-#>  3 SURVMNTH Survey month                                       Mois de l'enquête
-#>  4 PROV     Province                                           Province         
-#>  5 AGE_12   Five-year age group of respondent                  L'âge du réponda…
-#>  6 AGE_6    Age in 2 and 3 year groups, 15 to 29               L'âge des person…
-#>  7 EDUC     Highest educational attainment                     Plus haut niveau…
-#>  8 MJH      Single or multiple jobholder                       Personnes ayant …
-#>  9 EVERWORK Identifies if a person has worked in the last year Indique si une p…
-#> 10 FTPTLAST Full- or part-time status of last job              Situation du der…
-#> # ℹ 47 more rows
+lfs_tl <- get_pumf("LFS_TIMELINE", refresh = "auto")
+#> duckdb is storing downloaded extensions and secrets under ~/.duckdb:
+#> ℹ /Users/jens/.duckdb
+#> This persists across sessions and is shared with the DuckDB CLI and other clients.
+#> ℹ Run duckdb(shared_home = FALSE) to use a temporary directory instead.
+#> ℹ See ?duckdb_storage for details and alternatives.
+#> LFS timeline: LFS_HIST 1976-01..2005-12 (360 versions); LFS 2006..2026-10 (30 versions).
+pumf_dictionary(lfs_tl, what = "variables")
+#> # A tibble: 58 × 7
+#>    name     val   label_en     label_fr description_en description_fr applied_as
+#>    <chr>    <chr> <chr>        <chr>    <chr>          <chr>          <chr>     
+#>  1 SOURCE   NA    Source seri… Série s… NA             NA             NA        
+#>  2 SURVYEAR NA    Survey year  Année d… NA             NA             NA        
+#>  3 SURVMNTH NA    Survey month Mois de… NA             NA             NA        
+#>  4 PROV     NA    Province     Province NA             NA             NA        
+#>  5 AGE_12   NA    Five-year a… L'âge d… NA             NA             NA        
+#>  6 AGE_6    NA    Age in 2 an… L'âge d… NA             NA             NA        
+#>  7 EDUC     NA    Highest edu… Plus ha… NA             NA             NA        
+#>  8 MJH      NA    Single or m… Personn… NA             NA             NA        
+#>  9 EVERWORK NA    Identifies … Indique… NA             NA             NA        
+#> 10 FTPTLAST NA    Full- or pa… Situati… NA             NA             NA        
+#> # ℹ 48 more rows
 ```
 
 Variables with identical codes in both series use the current LFS
@@ -398,7 +404,7 @@ labels. The rest are recoded to a common scheme:
 
 - `LFSSTAT` collapses the historical breakdown of unemployment.
 - `GENDER_SEX` combines sex and gender, in the same way as
-  [`add_lfs_GENDER_SEX()`](https://mountainmath.github.io/canpumf/reference/add_lfs_GENDER_SEX.md).
+  `add_lfs_columns("GENDER_SEX")`.
 - `MARSTAT` has four categories, because the files before November 1999
   have only four.
 - `CMA` distinguishes Montréal, Toronto, Vancouver and the rest, and is
@@ -408,7 +414,7 @@ labels. The rest are recoded to a common scheme:
 
 Hours are in hours and wages in dollars throughout, and the weight is
 `FINALWT`. All the usual tools work on the result, including
-[`add_lfs_SURVDATE()`](https://mountainmath.github.io/canpumf/reference/add_lfs_SURVDATE.md)
+[`add_lfs_columns()`](https://mountainmath.github.io/canpumf/reference/add_lfs_columns.md)
 and
 [`label_pumf_columns()`](https://mountainmath.github.io/canpumf/reference/label_pumf_columns.md).
 
@@ -419,12 +425,12 @@ lifting in the database and only collect the monthly totals.
 
 lf_monthly <- lfs_tl |>
   filter(LFSSTAT != "Not in labour force") |>
-  add_lfs_SURVDATE() |>
+  add_lfs_columns("SURVDATE") |>
   summarise(labour_force = sum(FINALWT),
             unemployed = sum(FINALWT[LFSSTAT == "Unemployed"], na.rm = TRUE),
             .by = c(SURVDATE, GENDER_SEX)) |>
   mutate(rate = unemployed / labour_force) |>
-  collect()
+  collect_pumf()
 
 lf_monthly |>
   ggplot(aes(x = SURVDATE, y = rate, colour = GENDER_SEX)) +
@@ -458,7 +464,7 @@ participation <- lfs_tl |>
             labour_force = sum(FINALWT[LFSSTAT != "Not in labour force"], na.rm = TRUE),
             .by = c(SURVYEAR, GENDER_SEX)) |>
   mutate(rate = labour_force / population) |>
-  collect()
+  collect_pumf()
 
 participation |>
   ggplot(aes(x = SURVYEAR, y = rate, colour = GENDER_SEX)) +
@@ -484,7 +490,7 @@ lfs_tl |>
          !is.na(HRLYEARN)) |>
   summarise(wage = sum(HRLYEARN * FINALWT) / sum(FINALWT),
             .by = c(SURVYEAR, CMA)) |>
-  collect() |>
+  collect_pumf() |>
   ggplot(aes(x = SURVYEAR, y = wage, colour = CMA)) +
   geom_line() +
   scale_y_continuous(labels = scales::dollar) +

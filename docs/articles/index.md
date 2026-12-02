@@ -5,6 +5,8 @@
 - [Bootstrap
   weights](https://mountainmath.github.io/canpumf/articles/bootstrap_weights.md):
 - [Census](https://mountainmath.github.io/canpumf/articles/Census.md):
+- [Historical Census
+  Data](https://mountainmath.github.io/canpumf/articles/historical_census.md):
 - [LFS](https://mountainmath.github.io/canpumf/articles/LFS.md):
 - [Onboarding a new
   PUMF](https://mountainmath.github.io/canpumf/articles/onboarding.md):

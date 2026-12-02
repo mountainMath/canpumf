@@ -58,7 +58,10 @@ A named list with three elements:
 - \`variables\`:
 
   Tibble with columns \`name\`, \`label_en\`, \`label_fr\`, \`type\`,
-  \`decimals\`, \`missing_low\`, \`missing_high\`.
+  \`decimals\`, \`missing_low\`, \`missing_high\`, \`description_en\`,
+  \`description_fr\`. The descriptions are the longer text some
+  documentation carries beside the short label (the CCRI census
+  samples); \`NA\` for the surveys that document a label only.
 
 - \`codes\`:
 
@@ -75,7 +78,7 @@ be downloaded but Statistics Canada is unreachable.
 
 ## See also
 
-\[get_pumf()\], \[pumf_var_labels()\]
+\[get_pumf()\], \[pumf_dictionary()\]
 
 ## Examples
 

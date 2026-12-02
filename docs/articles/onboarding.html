@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">canpumf</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,7 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/bootstrap_weights.html">Bootstrap weights</a></li>
     <li><a class="dropdown-item" href="../articles/Census.html">Census</a></li>
+    <li><a class="dropdown-item" href="../articles/historical_census.html">Historical Census Data</a></li>
     <li><a class="dropdown-item" href="../articles/LFS.html">LFS</a></li>
     <li><a class="dropdown-item" href="../articles/onboarding.html">Onboarding a new PUMF</a></li>
     <li><a class="dropdown-item" href="../articles/pipeline.html">canpumf Pipeline Architecture</a></li>
@@ -151,11 +152,60 @@ will unzip nested archives on first use):</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.copy</a></span><span class="op">(</span><span class="st">"~/Downloads/2025.zip"</span>, <span class="st">"~/data/pumf.data/CHS/2025/"</span><span class="op">)</span></span></code></pre></div>
 <p>For surveys that <code>canpumf</code> knows how to download, you can
 skip the manual copy entirely and let <code><a href="../reference/get_pumf.html">get_pumf()</a></code> fetch the
-zip (see <code><a href="../reference/list_canpumf_collection.html">list_canpumf_collection()</a></code> /
-<code><a href="../reference/list_pumf_registry.html">list_pumf_registry()</a></code>). Manual deposit is for the case where
-the file is brand-new, EFT-only, or otherwise not yet wired into the
+zip (see <code><a href="../reference/list_pumf_catalogue.html">list_pumf_catalogue()</a></code> /
+<code><a href="../reference/pumf_registry.html">pumf_registry()</a></code>). Manual deposit is for the case where the
+file is brand-new, EFT-only, or otherwise not yet wired into the
 collection table.</p>
+<div class="section level3">
+<h3 id="record-where-the-files-came-from">Record where the files came from<a class="anchor" aria-label="anchor" href="#record-where-the-files-came-from"></a>
+</h3>
+<p>Every DuckDB file <code>canpumf</code> builds is self-contained in
+that it carries the relevant metadata: beside the data it holds the
+bilingual dictionary and a build stamp with the data’s provenance (where
+it was downloaded from and when, the data file read, the licence it is
+distributed under), which <code>pumf_sidecar(tbl, "provenance")</code>
+returns. For a download the package fills that in itself. A deposited
+file has no download to record, so the stamp says
+<code>source = "deposit"</code> and assumes the Statistics Canada Open
+Licence. State what you know in a file <code>pumf_provenance.csv</code>
+beside the raw files, with two columns, <code>field</code> and
+<code>value</code>, and one row per field:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  <span class="st">"field,value"</span>,</span>
+<span>  <span class="st">"source,statcan"</span>,</span>
+<span>  <span class="st">"source_url,https://www150.statcan.gc.ca/n1/pub/46-25-0001/2025001/CSV.zip"</span>,</span>
+<span>  <span class="st">"source_title,\"Canadian Housing Survey, 2025: Public Use Microdata File\""</span>,</span>
+<span>  <span class="st">"downloaded,2026-10-15"</span>,</span>
+<span>  <span class="st">"licence,Statistics Canada Open Licence"</span>,</span>
+<span>  <span class="st">"citation,\"Statistics Canada. (2026). Canadian Housing Survey, 2025 [PUMF].\""</span>,</span>
+<span>  <span class="st">"note,Received by EFT before the public release"</span></span>
+<span><span class="op">)</span>, <span class="st">"~/data/pumf.data/CHS/2025/pumf_provenance.csv"</span><span class="op">)</span></span></code></pre></div>
+<p>The recognised fields are <code>source</code>,
+<code>source_url</code>, <code>source_doi</code>,
+<code>source_title</code>, <code>downloaded</code>,
+<code>licence</code>, <code>licence_url</code>, <code>citation</code>
+and <code>note</code>; any subset is fine, an unknown field is reported
+and ignored. The values go into the stamp as given, over whatever the
+package recorded, so the file also corrects a licence or title the
+automatic record got wrong, and the stamp’s <code>user_fields</code>
+column names the fields that came from it. The same fields can be given
+as the <code>provenance = list(...)</code> field of a registry entry
+(below); the file wins where both set a field.</p>
+<p>The file is read when the table is built. It survives
+<code>refresh = TRUE</code>, which rebuilds the table from it, and is
+deleted with the version directory by <code>redownload = TRUE</code>,
+like a deposited data file. A change to it therefore takes
+<code>get_pumf(..., refresh = TRUE)</code>:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">tbl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"CHS"</span>, <span class="st">"2025"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/pumf_sidecar.html">pumf_sidecar</a></span><span class="op">(</span><span class="va">tbl</span>, <span class="st">"provenance"</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p>The file is not only for deposits. Placed beside the raw files of a
+PUMF the package downloaded itself, it enriches or overrides the
+provenance the download recorded in the same way; rebuilding with
+<code>refresh = TRUE</code> writes the changes into the DuckDB file.</p>
 <hr>
+</div>
 </div>
 <div class="section level2">
 <h2 id="smart-defaults-and-the-newest-sibling-fallback">Smart defaults and the newest-sibling fallback<a class="anchor" aria-label="anchor" href="#smart-defaults-and-the-newest-sibling-fallback"></a>
@@ -183,7 +233,7 @@ the newest sibling whose year is at or before the one you asked for (or
 the oldest sibling if your year predates them all). It prints a one-time
 message so the reuse is visible:</p></li>
 </ol>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Suppose CHS/2025 has just been released and is not in the registry yet.</span></span>
 <span><span class="va">tbl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"CHS"</span>, <span class="st">"2025"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; No CHS/2025 registry entry; inheriting config from CHS/2022. Verify the new</span></span>
@@ -203,9 +253,9 @@ add a proper <code>CHS/2025</code> entry once you have. Inheritance is
 skipped for multi-part Census versions and for LFS.</p>
 <p>So the first thing to try with any new bare-year release is
 simply:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tbl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"CHS"</span>, <span class="st">"2025"</span><span class="op">)</span></span>
-<span><span class="va">tbl</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/label_pumf_columns.html">label_pumf_columns</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">tbl</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/collect_pumf.html">collect_pumf</a></span><span class="op">(</span>labels <span class="op">=</span> <span class="st">"name"</span><span class="op">)</span></span></code></pre></div>
 <p>If the columns look right and the labels resolve, you are done — go
 to <a href="#promote">section 4</a> to make it permanent.</p>
 <hr>
@@ -221,7 +271,7 @@ idempotent; building scans the whole data file.</p>
 <div class="section level3">
 <h3 id="see-what-is-actually-in-the-directory">See what is actually in the directory<a class="anchor" aria-label="anchor" href="#see-what-is-actually-in-the-directory"></a>
 </h3>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">vdir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"canpumf.cache_path"</span><span class="op">)</span>, <span class="st">"NEWSURVEY"</span>, <span class="st">"2025"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="va">vdir</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p>Look for: the data file (<code>.txt</code>/<code>.dat</code> for
@@ -240,7 +290,7 @@ select.</p>
 returns the canonical metadata (<code>variables</code>,
 <code>codes</code>, <code>layout</code>) without building the DuckDB
 table. This is your fast feedback loop:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">meta</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pumf_metadata.html">pumf_metadata</a></span><span class="op">(</span><span class="st">"NEWSURVEY"</span>, <span class="st">"2025"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">meta</span><span class="op">$</span><span class="va">variables</span><span class="op">)</span>   <span class="co"># one row per variable: name, label_en, label_fr, type, ...</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">meta</span><span class="op">$</span><span class="va">codes</span><span class="op">)</span>       <span class="co"># one row per code value: name, val, label_en, label_fr</span></span>
@@ -274,16 +324,16 @@ can fill them in.</li>
 <p>You rarely start from a blank slate. Inspect a related entry — an
 earlier year of the same survey, or a different survey with the same
 file format — and use it as the starting point:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pumf_registry.html">pumf_registry</a></span><span class="op">(</span><span class="st">"CHS"</span>, <span class="st">"2022"</span><span class="op">)</span>   <span class="co"># inspect a known entry</span></span>
-<span><span class="fu"><a href="../reference/list_pumf_registry.html">list_pumf_registry</a></span><span class="op">(</span><span class="op">)</span>           <span class="co"># see everything that is registered</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/pumf_registry.html">pumf_registry</a></span><span class="op">(</span><span class="op">)</span>                <span class="co"># see everything that is registered</span></span></code></pre></div>
 <p>Build a candidate configuration with
 <code><a href="../reference/pumf_registry_entry.html">pumf_registry_entry()</a></code>. Only the fields you supply are
 recorded; the rest fall back to pipeline defaults. You pass it to
 <code><a href="../reference/pumf_metadata.html">pumf_metadata()</a></code> / <code><a href="../reference/get_pumf.html">get_pumf()</a></code> via the
 <code>registry =</code> argument <strong>without touching
 <code>R/registry.R</code></strong> — perfect for iterating:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">entry</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pumf_registry_entry.html">pumf_registry_entry</a></span><span class="op">(</span></span>
 <span>  file_mask     <span class="op">=</span> <span class="st">"PUMF_NEWSURVEY_\\d{4}\\.txt"</span>,  <span class="co"># generic year from the start</span></span>
 <span>  bsw_file_mask <span class="op">=</span> <span class="st">"bsw_flatfile\\.txt"</span>,</span>
@@ -326,7 +376,7 @@ truncated.</li>
 <code>codes_supplement</code> / <code>missing_supplement</code> —
 inject code rows or missing ranges that the command files omit.</li>
 </ul>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">entry</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pumf_registry_entry.html">pumf_registry_entry</a></span><span class="op">(</span></span>
 <span>  file_mask   <span class="op">=</span> <span class="st">"PUMF_NEWSURVEY_\\d{4}\\.txt"</span>,</span>
 <span>  data_fixups <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -340,12 +390,12 @@ inject code rows or missing ranges that the command files omit.</li>
 </h3>
 <p>When the metadata is clean and the fixups are in place, do the full
 build:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tbl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"NEWSURVEY"</span>, <span class="st">"2025"</span>, registry <span class="op">=</span> <span class="va">entry</span>, refresh <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">tbl</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/label_pumf_columns.html">label_pumf_columns</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="op">)</span>   <span class="co"># spot-check labels</span></span>
-<span><span class="va">tbl</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="op">)</span>                           <span class="co"># row count sanity check</span></span>
-<span><span class="fu"><a href="../reference/bsw_info.html">bsw_info</a></span><span class="op">(</span><span class="va">tbl</span><span class="op">)</span>                                         <span class="co"># confirm weights joined</span></span></code></pre></div>
+<span><span class="va">tbl</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/collect_pumf.html">collect_pumf</a></span><span class="op">(</span>labels <span class="op">=</span> <span class="st">"name"</span><span class="op">)</span>     <span class="co"># spot-check labels</span></span>
+<span><span class="va">tbl</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/collect_pumf.html">collect_pumf</a></span><span class="op">(</span><span class="op">)</span>                      <span class="co"># row count sanity check</span></span>
+<span><span class="fu"><a href="../reference/bsw_info.html">bsw_info</a></span><span class="op">(</span><span class="va">tbl</span><span class="op">)</span>                                         <span class="co"># source = "survey": the replicate weights were joined</span></span></code></pre></div>
 <p>Verify a few known values against the official documentation: a
 categorical variable’s levels, a continuous variable’s range, the total
 row count, and that the bootstrap weights are present and join 1:1.</p>
@@ -360,12 +410,19 @@ works, make it permanent by cloning the <strong>canpumf</strong> repo,
 adding an entry to <code>R/registry.R</code> so plain
 <code>get_pumf("NEWSURVEY", "2025")</code> works for everyone and making
 a pull request to merge this into the official package:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># In R/registry.R, inside the .pumf_registry list:</span></span>
 <span><span class="va">newsurvey.2025</span>  <span class="op">=</span> <span class="fu">.make_entry</span><span class="op">(</span><span class="st">"NEWSURVEY"</span>, <span class="st">"2025"</span>,</span>
 <span>  file_mask     <span class="op">=</span> <span class="st">"PUMF_NEWSURVEY_\\d{4}\\.txt"</span>,   <span class="co"># keep the generic year</span></span>
 <span>  bsw_file_mask <span class="op">=</span> <span class="st">"bsw_flatfile\\.txt"</span>,</span>
-<span>  bsw_join_key  <span class="op">=</span> <span class="st">"CASEID"</span><span class="op">)</span></span></code></pre></div>
+<span>  bsw_join_key  <span class="op">=</span> <span class="st">"CASEID"</span>,</span>
+<span>  provenance    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>                       <span class="co"># only where the automatic</span></span>
+<span>    source_title <span class="op">=</span> <span class="st">"New Survey, 2025: PUMF"</span>,  <span class="co"># record is wrong or incomplete</span></span>
+<span>    citation     <span class="op">=</span> <span class="st">"Statistics Canada. (2026). New Survey, 2025 [PUMF]."</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>The <code>provenance</code> field is optional. It carries the same
+fields as the <code>pumf_provenance.csv</code> described above, for a
+title, licence or citation the download manifest cannot supply; a user’s
+file in the version directory still overrides it.</p>
 <p>Alternatively <a href="https://github.com/mountainMath/canpumf/issues" class="external-link">open an issue</a>
 and document your successful registry modification and the package
 maintainers will add it to the package.</p>
@@ -392,7 +449,9 @@ own header comments.</p>
 <ul>
 <li>Put the PUMF at
 <code>&lt;cache_path&gt;/&lt;series&gt;/&lt;version&gt;/</code>, using
-the survey acronym and a bare four-digit year.</li>
+the survey acronym and a bare four-digit year, with a
+<code>pumf_provenance.csv</code> beside it saying where the files came
+from and how to cite them.</li>
 <li>Try <code>get_pumf(series, version)</code> first — generic year
 masks plus newest-sibling inheritance often handle a new year with no
 code change (watch for the inheritance message).</li>
@@ -417,7 +476,7 @@ ledger.</li>
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
+  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
 </div>
 
     </footer>

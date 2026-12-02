@@ -18,7 +18,8 @@ pumf_build_duckdb(
   db_path = NULL,
   meta_subdir = NULL,
   data_fixups = NULL,
-  bsw_override = NULL
+  bsw_override = NULL,
+  module = NULL
 )
 ```
 
@@ -82,6 +83,11 @@ pumf_build_duckdb(
   weights (or none), so the caller passes that module's BSW config; an
   override whose fields are all \`NULL\` means "this module has no
   bootstrap weights".
+
+- module:
+
+  The module id of a multi-module survey's table (recorded in the build
+  stamp); \`NULL\` for a single-table survey.
 
 ## Value
 

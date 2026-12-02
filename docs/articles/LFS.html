@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">canpumf</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,7 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/bootstrap_weights.html">Bootstrap weights</a></li>
     <li><a class="dropdown-item" href="../articles/Census.html">Census</a></li>
+    <li><a class="dropdown-item" href="../articles/historical_census.html">Historical Census Data</a></li>
     <li><a class="dropdown-item" href="../articles/LFS.html">LFS</a></li>
     <li><a class="dropdown-item" href="../articles/onboarding.html">Onboarding a new PUMF</a></li>
     <li><a class="dropdown-item" href="../articles/pipeline.html">canpumf Pipeline Architecture</a></li>
@@ -102,22 +103,21 @@ reproducible workflows.</p>
 access to the LFS PUMF. The first lists all LFS pumf versions that are
 available for direct download.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/list_canpumf_collection.html">list_canpumf_collection</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> </span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">Acronym</span><span class="op">==</span><span class="st">"LFS"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 93 × 5</span></span></span>
-<span><span class="co">#&gt;    Title               Acronym Version `Survey Number` url                      </span></span>
-<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>               <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                    </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> Labour Force Survey LFS     2026-08 3701            https://www150.statcan.g…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> Labour Force Survey LFS     2026-07 3701            https://www150.statcan.g…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> Labour Force Survey LFS     2026-06 3701            https://www150.statcan.g…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> Labour Force Survey LFS     2026-05 3701            https://www150.statcan.g…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> Labour Force Survey LFS     2026-04 3701            https://www150.statcan.g…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> Labour Force Survey LFS     2026-03 3701            https://www150.statcan.g…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> Labour Force Survey LFS     2026-02 3701            https://www150.statcan.g…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> Labour Force Survey LFS     2026-01 3701            https://www150.statcan.g…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> Labour Force Survey LFS     2025    3701            https://www150.statcan.g…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> Labour Force Survey LFS     2024    3701            https://www150.statcan.g…</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 83 more rows</span></span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/list_pumf_catalogue.html">list_pumf_catalogue</a></span><span class="op">(</span><span class="st">"lfs"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 30 × 3</span></span></span>
+<span><span class="co">#&gt;    Date           version url                                                   </span></span>
+<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                                                 </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> October 2026   2026-10 https://www150.statcan.gc.ca/n1/pub/71m0001x/2021001/…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> September 2026 2026-09 https://www150.statcan.gc.ca/n1/pub/71m0001x/2021001/…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> August 2026    2026-08 https://www150.statcan.gc.ca/n1/pub/71m0001x/2021001/…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> July 2026      2026-07 https://www150.statcan.gc.ca/n1/pub/71m0001x/2021001/…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> June 2026      2026-06 https://www150.statcan.gc.ca/n1/pub/71m0001x/2021001/…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> May 2026       2026-05 https://www150.statcan.gc.ca/n1/pub/71m0001x/2021001/…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> April 2026     2026-04 https://www150.statcan.gc.ca/n1/pub/71m0001x/2021001/…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> March 2026     2026-03 https://www150.statcan.gc.ca/n1/pub/71m0001x/2021001/…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> February 2026  2026-02 https://www150.statcan.gc.ca/n1/pub/71m0001x/2021001/…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> January 2026   2026-01 https://www150.statcan.gc.ca/n1/pub/71m0001x/2021001/…</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 20 more rows</span></span></span></code></pre></div>
 <p>The second one fetches and loads the LFS data. For example, to
 download the LFS pumf for 2022 we use</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
@@ -127,7 +127,7 @@ download the LFS pumf for 2022 we use</p>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A query:  ?? x 5</span></span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># Database: DuckDB 1.5.4 [root@Darwin 27.0.0:R 4.6.0//Users/jens/data/pumf.data/LFS/LFS.duckdb]</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># Database: DuckDB 2.0.1 [root@Darwin 27.2.0:R 4.6.2//Users/jens/data/pumf.data/LFS/LFS.duckdb]</span></span></span>
 <span><span class="co">#&gt;    REC_NUM SURVYEAR SURVMNTH LFSSTAT                    PROV            </span></span>
 <span><span class="co">#&gt;      <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>                      <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>           </span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span>       1     <span style="text-decoration: underline;">2</span>022        1 Not in labour force        Quebec          </span></span>
@@ -146,7 +146,9 @@ option is set to a path to permanently cache the data.</p>
 <p>Values come labelled, but columns are not. People working regularly
 with the LFS data will likely want to keep the short default column
 names, they can be converted to human readable column labels using
-<code>label_pumf_columns</code> function.</p>
+<code>label_pumf_columns</code> function. (<code><a href="../reference/collect_pumf.html">collect_pumf()</a></code>
+is the alternative when loading into memory: it keeps the coded names
+and attaches the labels as column attributes.)</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lfs_2022</span> <span class="op">&lt;-</span> <span class="va">lfs_2022</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/label_pumf_columns.html">label_pumf_columns</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>With this we can do some simple descriptive analysis. We could use
@@ -161,7 +163,7 @@ resulting tibble.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lfs_2022_02_data</span> <span class="op">&lt;-</span> <span class="va">lfs_2022</span> <span class="op">|&gt;</span> </span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">`Survey month`</span><span class="op">==</span><span class="fl">2</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/collect_pumf.html">collect_pumf</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/add_bootstrap_weights.html">add_bootstrap_weights</a></span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"Standard final weight"</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   Replicate 50 / 500 ...</span></span>
 <span><span class="co">#&gt;   Replicate 100 / 500 ...</span></span>
@@ -272,8 +274,8 @@ automatically be closed too.</p>
 <p>We can now easily extract time series data, we want to perform as
 many operations as possible at the database level. There are several
 convenience functions when working with the LFS data, one is
-<code>add_lfs_SURVDATE</code> which adds a <code>SURVDATE</code> column
-based on the survey year and month.</p>
+<code><a href="../reference/add_lfs_columns.html">add_lfs_columns()</a></code>, which adds a <code>SURVDATE</code>
+column based on the survey year and month.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">unemployment_stats</span> <span class="op">&lt;-</span> <span class="va">lfs_pumf</span> <span class="op">|&gt;</span> </span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">LFSSTAT</span> <span class="op">!=</span><span class="st">"Not in labour force"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -281,7 +283,7 @@ based on the survey year and month.</p>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>jd<span class="op">=</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/case-and-replace-when.html" class="external-link">case_when</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">DURJLESS</span><span class="op">)</span> <span class="op">~</span> <span class="st">"Not applicable"</span>,</span>
 <span>                      <span class="va">DURJLESS</span><span class="op">&lt;</span><span class="fl">12</span> <span class="op">~</span> <span class="st">"Less than one year"</span>,</span>
 <span>                      <span class="cn">TRUE</span> <span class="op">~</span> <span class="st">"One year or more"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/add_lfs_SURVDATE.html">add_lfs_SURVDATE</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/add_lfs_columns.html">add_lfs_columns</a></span><span class="op">(</span><span class="st">"SURVDATE"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarize</a></span><span class="op">(</span>Count<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">FINALWT</span><span class="op">)</span>,.by<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">SURVDATE</span>,<span class="va">jd</span>,<span class="va">AGE_12</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>Share<span class="op">=</span><span class="va">Count</span><span class="op">/</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">Count</span><span class="op">)</span>,.by<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">SURVDATE</span>,<span class="va">AGE_12</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">jd</span><span class="op">!=</span><span class="st">"Not applicable"</span><span class="op">)</span></span>
@@ -300,8 +302,8 @@ based on the survey year and month.</p>
 <span><span class="co">#&gt; Use `na.rm = TRUE` to silence this warning</span></span>
 <span><span class="co">#&gt; <span style="color: #555555;">This warning is displayed once every 8 hours.</span></span></span></code></pre></div>
 <p><img src="LFS_files/figure-html/unnamed-chunk-11-1.png" class="r-plt" alt="" width="700"></p>
-<p>Before plotting we could call <code>collect</code>, but this does not
-need to be done explicitly.</p>
+<p>Before plotting we could call <code><a href="../reference/collect_pumf.html">collect_pumf()</a></code>, but this
+does not need to be done explicitly.</p>
 <p>Because the data is efficiently organised in DuckDB, this query runs
 quite fast despite no explicit indexing of the database, taking less
 than half a second.</p>
@@ -314,13 +316,11 @@ than half a second.</p>
 <p>The SEX variable has been recategorized into the GENDER concept
 starting in 2011, older LFS PUMF data still uses SEX. We can harmonize
 this by coalescing the values to create a new <code>GENDER_SEX</code>
-column as done by the convenience function
-<code>add_lfs_GENDER_SEX</code>.</p>
+column as done by <code>add_lfs_columns("GENDER_SEX")</code>.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lfs_pumf</span> <span class="op">|&gt;</span> </span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">LFSSTAT</span> <span class="op">!=</span><span class="st">"Not in labour force"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/add_lfs_SURVDATE.html">add_lfs_SURVDATE</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/add_lfs_GENDER_SEX.html">add_lfs_GENDER_SEX</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/add_lfs_columns.html">add_lfs_columns</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>Count<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">FINALWT</span><span class="op">)</span>,.by<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">SURVDATE</span>,<span class="va">LFSSTAT</span>,<span class="va">GENDER_SEX</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>Share<span class="op">=</span><span class="va">Count</span><span class="op">/</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">Count</span><span class="op">)</span>,.by<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">SURVDATE</span>,<span class="va">GENDER_SEX</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">LFSSTAT</span><span class="op">==</span><span class="st">"Unemployed"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -349,7 +349,7 @@ shared database.</p>
 <code class="sourceCode R"><span><span class="va">lfs_hist_1995_06</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"LFS_HIST"</span>, <span class="st">"1995-06"</span><span class="op">)</span>  <span class="co"># one month</span></span>
 <span><span class="va">lfs_hist_1995_06</span> <span class="op">|&gt;</span> </span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">LFSSTAT</span>, wt <span class="op">=</span> <span class="va">FWEIGHT</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/collect_pumf.html">collect_pumf</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 6 × 2</span></span></span>
 <span><span class="co">#&gt;   LFSSTAT                             n</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>                           <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
@@ -367,36 +367,41 @@ a couple of hours. After that everything is read from the cache.</p>
 <code class="sourceCode R"><span><span class="va">lfs_hist</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"LFS_HIST"</span>, refresh <span class="op">=</span> <span class="st">"auto"</span><span class="op">)</span></span></code></pre></div>
 <p>The two series cannot be stacked as they are. The column sets differ,
 some variables are coded differently, and the current LFS stores hours
-in tenths and wages in cents. <code><a href="../reference/get_lfs_timeline.html">get_lfs_timeline()</a></code> does that
-work. It combines whatever has been loaded of <code>"LFS_HIST"</code>
-and <code>"LFS"</code> into one lazy table with a curated set of common
-variables, and <code>SOURCE</code> records which series a row came from.
-The two databases are opened read-only, and nothing is copied or
-loaded.</p>
+in tenths and wages in cents. <code>get_pumf("LFS_TIMELINE")</code> does
+that work. It combines whatever has been loaded of
+<code>"LFS_HIST"</code> and <code>"LFS"</code> into one lazy table with
+a curated set of common variables, and <code>SOURCE</code> records which
+series a row came from. The two databases are opened read-only, and
+nothing is copied or loaded.</p>
 <p>By default the timeline uses only what has already been loaded. With
 <code>refresh = "auto"</code> it first loads every available month of
 either series that is not yet in the cache. An analysis script that
-starts with <code>get_lfs_timeline(refresh = "auto")</code> therefore
-always picks up the latest LFS release. When everything is current this
-only checks the list of available versions.</p>
+starts with <code>get_pumf("LFS_TIMELINE", refresh = "auto")</code>
+therefore always picks up the latest LFS release. When everything is
+current this only checks the list of available versions.</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">lfs_tl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_lfs_timeline.html">get_lfs_timeline</a></span><span class="op">(</span>refresh <span class="op">=</span> <span class="st">"auto"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; LFS timeline: LFS_HIST 1976-01..2005-12 (360 versions); LFS 2006..2026-08 (28 versions).</span></span>
-<span><span class="fu"><a href="../reference/pumf_var_labels.html">pumf_var_labels</a></span><span class="op">(</span><span class="va">lfs_tl</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 57 × 3</span></span></span>
-<span><span class="co">#&gt;    name     label_en                                           label_fr         </span></span>
-<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                                              <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>            </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> SOURCE   Source series                                      Série source     </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> SURVYEAR Survey year                                        Année d'enquête  </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> SURVMNTH Survey month                                       Mois de l'enquête</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> PROV     Province                                           Province         </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> AGE_12   Five-year age group of respondent                  L'âge du réponda…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> AGE_6    Age in 2 and 3 year groups, 15 to 29               L'âge des person…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> EDUC     Highest educational attainment                     Plus haut niveau…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> MJH      Single or multiple jobholder                       Personnes ayant …</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> EVERWORK Identifies if a person has worked in the last year Indique si une p…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> FTPTLAST Full- or part-time status of last job              Situation du der…</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 47 more rows</span></span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">lfs_tl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_pumf.html">get_pumf</a></span><span class="op">(</span><span class="st">"LFS_TIMELINE"</span>, refresh <span class="op">=</span> <span class="st">"auto"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span></span>
+<span><span class="co">#&gt; <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span></span>
+<span><span class="co">#&gt; This persists across sessions and is shared with the DuckDB CLI and other clients.</span></span>
+<span><span class="co">#&gt; <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span></span>
+<span><span class="co">#&gt; <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span></span>
+<span><span class="co">#&gt; LFS timeline: LFS_HIST 1976-01..2005-12 (360 versions); LFS 2006..2026-10 (30 versions).</span></span>
+<span><span class="fu"><a href="../reference/pumf_dictionary.html">pumf_dictionary</a></span><span class="op">(</span><span class="va">lfs_tl</span>, what <span class="op">=</span> <span class="st">"variables"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 58 × 7</span></span></span>
+<span><span class="co">#&gt;    name     val   label_en     label_fr description_en description_fr applied_as</span></span>
+<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> SOURCE   <span style="color: #BB0000;">NA</span>    Source seri… Série s… <span style="color: #BB0000;">NA</span>             <span style="color: #BB0000;">NA</span>             <span style="color: #BB0000;">NA</span>        </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> SURVYEAR <span style="color: #BB0000;">NA</span>    Survey year  Année d… <span style="color: #BB0000;">NA</span>             <span style="color: #BB0000;">NA</span>             <span style="color: #BB0000;">NA</span>        </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> SURVMNTH <span style="color: #BB0000;">NA</span>    Survey month Mois de… <span style="color: #BB0000;">NA</span>             <span style="color: #BB0000;">NA</span>             <span style="color: #BB0000;">NA</span>        </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> PROV     <span style="color: #BB0000;">NA</span>    Province     Province <span style="color: #BB0000;">NA</span>             <span style="color: #BB0000;">NA</span>             <span style="color: #BB0000;">NA</span>        </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> AGE_12   <span style="color: #BB0000;">NA</span>    Five-year a… L'âge d… <span style="color: #BB0000;">NA</span>             <span style="color: #BB0000;">NA</span>             <span style="color: #BB0000;">NA</span>        </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> AGE_6    <span style="color: #BB0000;">NA</span>    Age in 2 an… L'âge d… <span style="color: #BB0000;">NA</span>             <span style="color: #BB0000;">NA</span>             <span style="color: #BB0000;">NA</span>        </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> EDUC     <span style="color: #BB0000;">NA</span>    Highest edu… Plus ha… <span style="color: #BB0000;">NA</span>             <span style="color: #BB0000;">NA</span>             <span style="color: #BB0000;">NA</span>        </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> MJH      <span style="color: #BB0000;">NA</span>    Single or m… Personn… <span style="color: #BB0000;">NA</span>             <span style="color: #BB0000;">NA</span>             <span style="color: #BB0000;">NA</span>        </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> EVERWORK <span style="color: #BB0000;">NA</span>    Identifies … Indique… <span style="color: #BB0000;">NA</span>             <span style="color: #BB0000;">NA</span>             <span style="color: #BB0000;">NA</span>        </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> FTPTLAST <span style="color: #BB0000;">NA</span>    Full- or pa… Situati… <span style="color: #BB0000;">NA</span>             <span style="color: #BB0000;">NA</span>             <span style="color: #BB0000;">NA</span>        </span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 48 more rows</span></span></span></code></pre></div>
 <p>Variables with identical codes in both series use the current LFS
 labels. The rest are recoded to a common scheme:</p>
 <ul>
@@ -405,7 +410,7 @@ labels. The rest are recoded to a common scheme:</p>
 unemployment.</li>
 <li>
 <code>GENDER_SEX</code> combines sex and gender, in the same way as
-<code><a href="../reference/add_lfs_GENDER_SEX.html">add_lfs_GENDER_SEX()</a></code>.</li>
+<code>add_lfs_columns("GENDER_SEX")</code>.</li>
 <li>
 <code>MARSTAT</code> has four categories, because the files before
 November 1999 have only four.</li>
@@ -419,19 +424,19 @@ identify CMAs.</li>
 </ul>
 <p>Hours are in hours and wages in dollars throughout, and the weight is
 <code>FINALWT</code>. All the usual tools work on the result, including
-<code><a href="../reference/add_lfs_SURVDATE.html">add_lfs_SURVDATE()</a></code> and
+<code><a href="../reference/add_lfs_columns.html">add_lfs_columns()</a></code> and
 <code><a href="../reference/label_pumf_columns.html">label_pumf_columns()</a></code>.</p>
 <p>To get a long series of the unemployment rate, we again do the heavy
 lifting in the database and only collect the monthly totals.</p>
 <div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lf_monthly</span> <span class="op">&lt;-</span> <span class="va">lfs_tl</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">LFSSTAT</span> <span class="op">!=</span> <span class="st">"Not in labour force"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/add_lfs_SURVDATE.html">add_lfs_SURVDATE</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/add_lfs_columns.html">add_lfs_columns</a></span><span class="op">(</span><span class="st">"SURVDATE"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>labour_force <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">FINALWT</span><span class="op">)</span>,</span>
 <span>            unemployed <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">FINALWT</span><span class="op">[</span><span class="va">LFSSTAT</span> <span class="op">==</span> <span class="st">"Unemployed"</span><span class="op">]</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
 <span>            .by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">SURVDATE</span>, <span class="va">GENDER_SEX</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>rate <span class="op">=</span> <span class="va">unemployed</span> <span class="op">/</span> <span class="va">labour_force</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/collect_pumf.html">collect_pumf</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">lf_monthly</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">SURVDATE</span>, y <span class="op">=</span> <span class="va">rate</span>, colour <span class="op">=</span> <span class="va">GENDER_SEX</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -461,7 +466,7 @@ of women in their core working years rose from about half to over
 <span>            labour_force <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">FINALWT</span><span class="op">[</span><span class="va">LFSSTAT</span> <span class="op">!=</span> <span class="st">"Not in labour force"</span><span class="op">]</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
 <span>            .by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">SURVYEAR</span>, <span class="va">GENDER_SEX</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>rate <span class="op">=</span> <span class="va">labour_force</span> <span class="op">/</span> <span class="va">population</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/collect_pumf.html">collect_pumf</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">participation</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">SURVYEAR</span>, y <span class="op">=</span> <span class="va">rate</span>, colour <span class="op">=</span> <span class="va">GENDER_SEX</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -482,7 +487,7 @@ collected from 1997 on.</p>
 <span>         <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">HRLYEARN</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>wage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">HRLYEARN</span> <span class="op">*</span> <span class="va">FINALWT</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">FINALWT</span><span class="op">)</span>,</span>
 <span>            .by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">SURVYEAR</span>, <span class="va">CMA</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/collect_pumf.html">collect_pumf</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">SURVYEAR</span>, y <span class="op">=</span> <span class="va">wage</span>, colour <span class="op">=</span> <span class="va">CMA</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_continuous</a></span><span class="op">(</span>labels <span class="op">=</span> <span class="fu">scales</span><span class="fu">::</span><span class="va"><a href="https://scales.r-lib.org/reference/dollar_format.html" class="external-link">dollar</a></span><span class="op">)</span> <span class="op">+</span></span>
@@ -530,7 +535,7 @@ not part of the timeline. Use <code>get_pumf("LFS_HIST")</code> or
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
+  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
 </div>
 
     </footer>

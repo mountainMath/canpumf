@@ -11,7 +11,7 @@ present — along with their disk sizes."><meta property="og:image" content="htt
 
     <a class="navbar-brand me-2" href="../index.html">canpumf</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -24,6 +24,7 @@ present — along with their disk sizes."><meta property="og:image" content="htt
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/bootstrap_weights.html">Bootstrap weights</a></li>
     <li><a class="dropdown-item" href="../articles/Census.html">Census</a></li>
+    <li><a class="dropdown-item" href="../articles/historical_census.html">Historical Census Data</a></li>
     <li><a class="dropdown-item" href="../articles/LFS.html">LFS</a></li>
     <li><a class="dropdown-item" href="../articles/onboarding.html">Onboarding a new PUMF</a></li>
     <li><a class="dropdown-item" href="../articles/pipeline.html">canpumf Pipeline Architecture</a></li>
@@ -90,6 +91,31 @@ present — along with their disk sizes.</p>
 <dd><p>Disk size of the DuckDB file in MB.  For LFS this is
       the total shared `LFS.duckdb` size, repeated for each version row.</p></dd>
 
+    <dt>`built_with`</dt>
+<dd><p>The canpumf version that built the DuckDB tables,
+      from the build stamp Stage 3 writes since 0.7.0.  `NA` when there is
+      no DuckDB, when it was built before 0.7.0 (no stamp: no `pumf_row_id`
+      key and no sentinel companion, so `pumf_sidecar()` needs a rebuild
+      with `get_pumf(..., refresh = TRUE)`), for a longitudinal database
+      last appended to before the stamp, and when the file is locked by a
+      writer.  Tables built by different versions are listed together,
+      oldest first.</p></dd>
+
+    <dt>`source`</dt>
+<dd><p>Where the data came from, from the same stamp:
+      `"statcan"` (downloaded from Statistics Canada), `"borealis"` (the
+      Borealis Dataverse) or `"deposit"` (a file placed in the cache by
+      hand).  `NA` where `built_with` is, and for a stamp written before
+      the provenance was recorded.</p></dd>
+
+    <dt>`licence`</dt>
+<dd><p>The licence the data are distributed under, from the
+      stamp: the Statistics Canada Open Licence for a StatCan download or
+      deposit, the licence a Borealis dataset declares.  `NA` as for
+      `source`.  The full provenance of a table (URL or DOI, download
+      date, data file, licence URL, registry fixups) is its
+      `"provenance"` sidecar, [pumf_sidecar()].</p></dd>
+
 
 </dl><p>Returns a zero-row tibble with the same column structure if the cache
   directory does not exist or is empty.</p>
@@ -109,25 +135,203 @@ every LFS row.  Use [remove_pumf_cache()] to free disk space.</p>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="fu">list_pumf_cache</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 630 × 7</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    series        version       has_raw has_metadata has_duckdb  raw_mb duckdb_mb</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> 1971PUMF_FMGD 1971_familie… TRUE    FALSE        FALSE       1.83          <span style="color: #BB0000;">NA</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> 1971PUMF_FMGD 1971_familie… TRUE    FALSE        FALSE       7.09          <span style="color: #BB0000;">NA</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> 1971PUMF_FMGD 1971_househo… TRUE    FALSE        FALSE       1.48          <span style="color: #BB0000;">NA</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> 1971PUMF_FMGD 1971_individ… TRUE    FALSE        FALSE       5.43          <span style="color: #BB0000;">NA</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> 1971PUMF_FMGD 1971_individ… TRUE    FALSE        FALSE      21.6           <span style="color: #BB0000;">NA</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> 1976PUMF_FMGD 1976_househo… TRUE    FALSE        FALSE       2.35          <span style="color: #BB0000;">NA</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> 1976PUMF_FMGD 1976_individ… TRUE    FALSE        FALSE      10.5           <span style="color: #BB0000;">NA</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> 1981PUMF_FMGD 1981_familie… TRUE    FALSE        FALSE       0             <span style="color: #BB0000;">NA</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> 1981PUMF_FMGD 1981_househo… TRUE    FALSE        FALSE       0.011<span style="text-decoration: underline;">9</span>        <span style="color: #BB0000;">NA</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> 1981PUMF_FMGD 1981_individ… TRUE    FALSE        FALSE       0.012<span style="text-decoration: underline;">3</span>        <span style="color: #BB0000;">NA</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 620 more rows</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> duckdb is storing downloaded extensions and secrets under ~/.duckdb:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> /Users/jens/.duckdb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> This persists across sessions and is shared with the DuckDB CLI and other clients.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Run duckdb(shared_home = FALSE) to use a temporary directory instead.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See ?duckdb_storage for details and alternatives.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> This message has been shown 60 times and will not be shown again this session.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 634 × 10</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    series   version has_raw has_metadata has_duckdb  raw_mb duckdb_mb built_with</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> 1971PUM… 1971_f… TRUE    FALSE        FALSE       1.83          <span style="color: #BB0000;">NA</span> <span style="color: #BB0000;">NA</span>        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> 1971PUM… 1971_f… TRUE    FALSE        FALSE       7.09          <span style="color: #BB0000;">NA</span> <span style="color: #BB0000;">NA</span>        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> 1971PUM… 1971_h… TRUE    FALSE        FALSE       1.48          <span style="color: #BB0000;">NA</span> <span style="color: #BB0000;">NA</span>        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> 1971PUM… 1971_i… TRUE    FALSE        FALSE       5.43          <span style="color: #BB0000;">NA</span> <span style="color: #BB0000;">NA</span>        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> 1971PUM… 1971_i… TRUE    FALSE        FALSE      21.6           <span style="color: #BB0000;">NA</span> <span style="color: #BB0000;">NA</span>        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> 1976PUM… 1976_h… TRUE    FALSE        FALSE       2.35          <span style="color: #BB0000;">NA</span> <span style="color: #BB0000;">NA</span>        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> 1976PUM… 1976_i… TRUE    FALSE        FALSE      10.5           <span style="color: #BB0000;">NA</span> <span style="color: #BB0000;">NA</span>        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> 1981PUM… 1981_f… TRUE    FALSE        FALSE       0             <span style="color: #BB0000;">NA</span> <span style="color: #BB0000;">NA</span>        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> 1981PUM… 1981_h… TRUE    FALSE        FALSE       0.011<span style="text-decoration: underline;">9</span>        <span style="color: #BB0000;">NA</span> <span style="color: #BB0000;">NA</span>        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> 1981PUM… 1981_i… TRUE    FALSE        FALSE       0.012<span style="text-decoration: underline;">3</span>        <span style="color: #BB0000;">NA</span> <span style="color: #BB0000;">NA</span>        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 624 more rows</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 2 more variables: source &lt;chr&gt;, licence &lt;chr&gt;</span></span>
 <span class="r-in"><span><span class="co"># With an explicit cache path:</span></span></span>
 <span class="r-in"><span><span class="fu">list_pumf_cache</span><span class="op">(</span>cache_path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"pumf_cache"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 0 × 7</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 7 variables: series &lt;chr&gt;, version &lt;chr&gt;, has_raw &lt;lgl&gt;,</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   has_metadata &lt;lgl&gt;, has_duckdb &lt;lgl&gt;, raw_mb &lt;dbl&gt;, duckdb_mb &lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 0 × 10</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 10 variables: series &lt;chr&gt;, version &lt;chr&gt;, has_raw &lt;lgl&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   has_metadata &lt;lgl&gt;, has_duckdb &lt;lgl&gt;, raw_mb &lt;dbl&gt;, duckdb_mb &lt;dbl&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   built_with &lt;chr&gt;, source &lt;chr&gt;, licence &lt;chr&gt;</span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
@@ -140,7 +344,7 @@ every LFS row.  Use [remove_pumf_cache()] to free disk space.</p>
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
+  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
 </div>
 
     </footer></div>

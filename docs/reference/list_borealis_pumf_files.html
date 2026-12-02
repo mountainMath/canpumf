@@ -13,7 +13,7 @@ file and command files a DOI provides before loading it."><meta property="og:ima
 
     <a class="navbar-brand me-2" href="../index.html">canpumf</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -26,6 +26,7 @@ file and command files a DOI provides before loading it."><meta property="og:ima
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/bootstrap_weights.html">Bootstrap weights</a></li>
     <li><a class="dropdown-item" href="../articles/Census.html">Census</a></li>
+    <li><a class="dropdown-item" href="../articles/historical_census.html">Historical Census Data</a></li>
     <li><a class="dropdown-item" href="../articles/LFS.html">LFS</a></li>
     <li><a class="dropdown-item" href="../articles/onboarding.html">Onboarding a new PUMF</a></li>
     <li><a class="dropdown-item" href="../articles/pipeline.html">canpumf Pipeline Architecture</a></li>
@@ -67,7 +68,7 @@ file and command files a DOI provides before loading it.</p>
 <dl><dt id="arg-doi">doi<a class="anchor" aria-label="anchor" href="#arg-doi"></a></dt>
 <dd><p>The dataset DOI, e.g. `"doi:10.5683/SP3/LG7WKC"` (the `doi:`
 prefix, a bare `10.5683/...` or a doi.org URL all work), or a one-row
-tibble from [list_borealis_pumf_catalogue()].</p></dd>
+tibble from `list_pumf_catalogue("borealis")`.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -79,7 +80,7 @@ tibble from [list_borealis_pumf_catalogue()].</p></dd>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p>[list_borealis_pumf_catalogue()], [get_pumf()]</p></div>
+    <div class="dont-index"><p>[list_pumf_catalogue()], [get_pumf()]</p></div>
     </div>
 
     <div class="section level2">
@@ -91,8 +92,8 @@ tibble from [list_borealis_pumf_catalogue()].</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    file_id filename      directory   size md5   content_type original restricted</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>     </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>  <span style="text-decoration: underline;">562</span>715 pumf-95M00-E… CSV       6.95<span style="color: #949494;">e</span>6 4c87… text/csv     <span style="color: #BB0000;">NA</span>       FALSE     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>  <span style="text-decoration: underline;">562</span>589 pumf-95M00-E… STATA     3.73<span style="color: #949494;">e</span>6 04c0… application… <span style="color: #BB0000;">NA</span>       FALSE     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>  <span style="text-decoration: underline;">562</span>623 pumf-95M00-E… STATA7    3.67<span style="color: #949494;">e</span>6 ebd8… application… <span style="color: #BB0000;">NA</span>       FALSE     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>  <span style="text-decoration: underline;">562</span>623 pumf-95M00-E… STATA7    3.67<span style="color: #949494;">e</span>6 ebd8… application… <span style="color: #BB0000;">NA</span>       FALSE     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>  <span style="text-decoration: underline;">562</span>589 pumf-95M00-E… STATA     3.73<span style="color: #949494;">e</span>6 04c0… application… <span style="color: #BB0000;">NA</span>       FALSE     </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>  <span style="text-decoration: underline;">562</span>588 pumf-95M00-E… STATA     5.52<span style="color: #949494;">e</span>3 8fae… application… <span style="color: #BB0000;">NA</span>       FALSE     </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>  <span style="text-decoration: underline;">562</span>535 pumf-95M00-E… SPSS      3.63<span style="color: #949494;">e</span>6 8038… application… <span style="color: #BB0000;">NA</span>       FALSE     </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>  <span style="text-decoration: underline;">563</span>148 pumf-95M00-E… <span style="color: #BB0000;">NA</span>        6.90<span style="color: #949494;">e</span>6 8038… text/tab-se… pumf-95… FALSE     </span>
@@ -116,7 +117,7 @@ tibble from [list_borealis_pumf_catalogue()].</p></dd>
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
+  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
 </div>
 
     </footer></div>
