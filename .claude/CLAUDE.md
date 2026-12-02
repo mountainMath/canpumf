@@ -145,6 +145,7 @@ Users set `options(canpumf.cache_path = "<path>")` (typically in `.Rprofile`). W
 - `R/registry.R`: registry entries, lookup, aliases, `pumf_registry*()`
 - `R/borealis.R`: Borealis Dataverse catalogue, file selection, download, manifest (`.borealis_fetch_selected()` downloads a selection, extracts zips and writes the manifest; shared with LFS_HIST). **Downloaded raw data stays compressed**: a CSV data file is fetched as a deflated one-file bundle, `.borealis_download_csv_gz()`, stored and read as `.csv.gz`; never leave or require an uncompressed copy of a large download
 - `R/statcan_catalogue.R`: StatCan catalogue scraper and adapter, `.pumf_resolve_collection_row()`, the persisted-rds helpers both catalogues use (`.pumf_rds_cache_file()`, `.pumf_rds_read()`, `.pumf_rds_write()`, `.pumf_warn_if_stale()`), `.statcan_abs_url()`
+- `R/statcan_fetch.R`: reading StatCan pages behind the Cloudflare browser check (`.statcan_read_html()`, safeconduct fallback, `.statcan_probe_urls()`); see [docs/registry.md](docs/registry.md#statcans-browser-check-rstatcan_fetchr)
 - `R/pumf_collection.R`: `list_pumf_catalogue()`, the curated `.canpumf_collection()`, `list_gss_collection()`, `.lfs_pumf_versions()` (both LFS lists scrape through `.lfs_scrape_csv_links()`)
 - `R/longitudinal.R`: the longitudinal engine, spec registry, the `(con, spec)` versions-table helpers, `.long_append()` and `.pumf_extdata_csv()`
 - `R/lfs_pipeline.R`, `R/lfs_helpers.R`: the LFS spec (`.lfs_build_version()`, `.lfs_merged_metadata()`) and `add_lfs_columns()`

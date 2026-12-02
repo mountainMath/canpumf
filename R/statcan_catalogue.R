@@ -67,11 +67,16 @@
 
 # Open a session on the microdata landing page so the count/pagination cookie is
 # set, then jump to the count=200 listing.  Returns a parsed xml_document.
+# Behind the browser check (November 2026) the plain session fails and the
+# listing is read through a browser (.statcan_read_html()).
 .statcan_microdata_page <- function() {
-  s <- rvest::session(paste0(.statcan_base, "/n1/en/type/data"),
-                      httr::user_agent("Mozilla/5.0 (canpumf)"))
-  s <- rvest::session_jump_to(s, .statcan_microdata_url)
-  rvest::read_html(s)
+  page <- tryCatch({
+    s <- rvest::session(paste0(.statcan_base, "/n1/en/type/data"),
+                        httr::user_agent("Mozilla/5.0 (canpumf)"))
+    s <- rvest::session_jump_to(s, .statcan_microdata_url)
+    rvest::read_html(s)
+  }, error = function(e) NULL)
+  page %||% .statcan_read_html(.statcan_microdata_url)
 }
 
 # L1: parse the "Public use microdata" accordion into one row per survey.
@@ -139,7 +144,7 @@
 # "ARCHIVED" in the title), so the structural redirect is the trigger.  A
 # genuine EFT-only survey has no product link at all and is never flagged.
 .statcan_product_urls <- function(catalogue_url, catalogue_id = NULL) {
-  pg   <- tryCatch(rvest::read_html(catalogue_url), error = function(e) NULL)
+  pg   <- tryCatch(.statcan_read_html(catalogue_url), error = function(e) NULL)
   if (is.null(pg)) return(character(0))
   href <- rvest::html_attr(rvest::html_elements(pg, "a"), "href")
   prod <- href[grepl("/n1/pub/.+-eng\\.htm$", href)]
@@ -224,7 +229,7 @@
 # L3: parse a product page into one row per downloadable zip.
 # Returns tibble(edition, format, file, url).
 .statcan_parse_product_page <- function(product_url) {
-  pg <- tryCatch(rvest::read_html(product_url), error = function(e) NULL)
+  pg <- tryCatch(.statcan_read_html(product_url), error = function(e) NULL)
   if (is.null(pg)) return(NULL)
   a    <- rvest::html_elements(pg, "a")
   href <- rvest::html_attr(a, "href")
@@ -732,7 +737,8 @@
   # snapshot shipped with the package (always available, even on a fresh install
   # with no network).
   out <- tryCatch(
-    .statcan_crawl_catalogue(prefer, max_surveys, surveys, verbose),
+    .statcan_with_browser(
+      .statcan_crawl_catalogue(prefer, max_surveys, surveys, verbose)),
     error = function(e) {
       cached <- if (is_full) .pumf_rds_read(cache_file) else NULL
       if (is.null(cached)) cached <- .statcan_shipped_snapshot()

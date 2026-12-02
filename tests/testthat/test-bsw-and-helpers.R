@@ -975,7 +975,19 @@ test_that("list_pumf_catalogue: returns tibble with expected columns", {
   expect_true("Census" %in% result$Acronym)
 })
 
+# StatCan unreachable: no page read, no file probe answers, and no LFS link
+# list left over from an earlier test in the session.
+.local_statcan_offline <- function(env = parent.frame()) {
+  canpumf:::.pumf_session_reset("statcan_unreachable")
+  local_mocked_bindings(.statcan_probe_urls = function(urls, ...)
+                          rep(FALSE, length(urls)), .env = env)
+  rm(list = ls(canpumf:::.lfs_links_cache), envir = canpumf:::.lfs_links_cache)
+  withr::defer(rm(list = ls(canpumf:::.lfs_links_cache),
+                  envir = canpumf:::.lfs_links_cache), envir = env)
+}
+
 test_that("list_pumf_catalogue: warns and returns fallback when StatCan unreachable", {
+  .local_statcan_offline()
   with_mocked_bindings(
     read_html = function(...) stop("simulated network error"),
     .package  = "rvest",
@@ -984,6 +996,10 @@ test_that("list_pumf_catalogue: warns and returns fallback when StatCan unreacha
         result <- list_pumf_catalogue(),
         regexp = "unreachable"
       )
+      # once per session: the next listing is quiet but still flags the lists
+      expect_no_warning(again <- list_pumf_catalogue())
+      expect_setequal(attr(again, "statcan_unreachable"),
+                      attr(result, "statcan_unreachable"))
       expect_true("Census" %in% result$Acronym)
       expect_gt(nrow(result), 0L)
     }
@@ -991,6 +1007,7 @@ test_that("list_pumf_catalogue: warns and returns fallback when StatCan unreacha
 })
 
 test_that("StatCan unreachable: annual LFS versions are hard-coded, a miss says so", {
+  .local_statcan_offline()
   with_mocked_bindings(
     read_html = function(...) stop("simulated network error"),
     .package  = "rvest",
@@ -1005,7 +1022,7 @@ test_that("StatCan unreachable: annual LFS versions are hard-coded, a miss says 
       expect_error(
         suppressWarnings(pumf_locate_or_download("LFS", "2099",
                                                  cache_path = withr::local_tempdir())),
-        "Statistics Canada is currently unreachable, so the LFS version list")
+        "Statistics Canada is currently unreachable.*so the LFS version list.*load it by hand")
     }
   )
 })

@@ -75,6 +75,16 @@ StatCan files GSS cycle 16's `c16_2002.zip` under Education. The zip filename st
 
 The snapshot is regenerated with `tools/refresh_catalogue_snapshot.R`, and `list_statcan_pumf_catalogue()` is the exported crawler.
 
+### StatCan's browser check (`R/statcan_fetch.R`)
+
+Since November 2026 StatCan's HTML pages (www150 product and catalogue pages, the "Public use microdata" listing, the GSS index `45-25-0001`, `71M0001X`, www12) answer a plain client with a 403 and `cf-mitigated: challenge`. The zip downloads, robots.txt, the WDS API and the Daily Atom feed are not challenged. open.canada.ca's CKAN record for the LFS is stale (2021), so it is no substitute. Every page read goes through `.statcan_read_html(url)`: a plain read first; when that fails and `.statcan_is_challenged(url)` (one ranged GET) confirms the check, a read through safeconduct (`safeconduct::read_page()`, Suggests, needs Chrome/Chromium; gated by `.statcan_browser_ok()` and `options(canpumf.browser)`, which the tests set to `FALSE`), cached per session in `.statcan_page_cache`. `.statcan_challenge_note()` explains once per session. The statcan crawler runs inside `.statcan_with_browser()`, which shares one browser session across its pages. `.pumf_download()` falls back to `safeconduct::fetch()` for a challenged download.
+
+Pages are avoided where possible:
+- **LFS**: `.lfs_guess_csv_links()` builds the URLs (`2021001/YYYY-MM-CSV.zip` for the current year's months; `2021001/hist/YYYY-CSV.zip` for the annual files) and probes them with `.statcan_probe_urls()` (ranged GETs, a file is 200/206 with a non-HTML type). The `.lfs_annual_fallback_years` are taken as present without a probe, and the probes run two at a time: a burst of ~40 parallel requests makes Cloudflare escalate its check, and the browser then fails to pass it. The attribute `complete` says whether the newest expected file (the month before last, or that year's annual file) was found. `.lfs_scrape_csv_links()` reads the page (`.lfs_read_csv_links()`) only when the guess is incomplete. When the page also fails, it keeps a guess that at least one probe answered, and otherwise returns `NULL`, so the caller reports StatCan as unreachable. Results are kept for 60 minutes in `.lfs_links_cache`. The EFT months are the static `.lfs_eft_months`.
+- **GSS/SGVP**: `list_gss_collection()` reads the index, then `.gss_links_from_catalogue()` (catalogue rows with id 45250001), then `.gss_collection_fallback()`. Its `source` attribute says which; anything but `"statcan"` flags `statcan_unreachable`.
+
+When a StatCan download fails, `pumf_locate_or_download()` appends `.pumf_manual_download_hint(version_dir, url)` to the `canpumf_network_error`: open the URL in a web browser, save the zip into the version directory and call `get_pumf()` again. `.find_version_zip()` picks up any zip deposited there, and the build stamp records it as a `"deposit"`.
+
 ## Borealis Dataverse source
 
 Code: `R/borealis.R`. [Borealis](https://borealisdata.ca) hosts the ODESI PUMF collection (the `pumfs` dataverse, plus the PUMFs and historical census samples in `census`) and the TCP complete-count censuses (`TCPCensusData`). StatCan stays primary; Borealis is used when:

@@ -41,6 +41,20 @@ Each source returns its own columns (below); pass the series and version a
 row names to [get_pumf()].  All of them need an internet connection, and
 each degrades gracefully when its site is unreachable.
 }
+\section{Statistics Canada's browser check}{
+
+Statistics Canada's web pages sit behind a Cloudflare browser check that
+refuses plain HTTP clients (the download files are not affected).  canpumf
+avoids the pages where it can: the LFS file list is guessed from the file
+naming scheme and checked, and the GSS list falls back to the catalogue
+snapshot shipped with the package.  A page that is still needed is read
+through headless Chrome when the suggested package
+[safeconduct](https://github.com/mountainMath/safeconduct) is installed
+(it needs Chrome or Chromium); `options(canpumf.browser = FALSE)` turns
+that off.  When a download fails, the error says which URL to open in a
+web browser and where to save the file so that [get_pumf()] picks it up.
+}
+
 \section{`source = "canpumf"`}{
 
 The series and versions canpumf has download wrappers for.  Census versions

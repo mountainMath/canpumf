@@ -398,7 +398,8 @@ test_that("get_pumf: redownload=TRUE wipes version dir and rebuilds", {
   # redownload would attempt a network fetch for an unknown series; the canary
   # and DuckDB should be gone before it hits the network error.
   expect_error(
-    get_pumf("FAKE", "2099", cache_path = tmp, redownload = TRUE),
+    suppressWarnings(  # "version lists from stored copies" (no browser in tests)
+      get_pumf("FAKE", "2099", cache_path = tmp, redownload = TRUE)),
     regexp = "not found in the canpumf collection|download"
   )
   expect_false(file.exists(canary))

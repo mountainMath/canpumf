@@ -129,6 +129,19 @@
 }
 
 # Returns the path to the single zip in dir, or NULL if none exists.
+# How to deposit a file by hand when canpumf cannot download it: open `url`
+# (or the survey's page) in a web browser, save the zip into `version_dir`,
+# and call get_pumf() again; Stage 1 takes any .zip it finds there.  A
+# manually deposited file is recorded as such in the build stamp.
+.pumf_manual_download_hint <- function(version_dir, url = NULL) {
+  paste0(
+    "To load it by hand: ",
+    if (!is.null(url)) paste0("open\n  ", url, "\nin a web browser, ")
+    else "download the zip file from the survey's page on the Statistics Canada website in a web browser, ",
+    "save the zip (keep its name) into\n  ", version_dir,
+    "\nand run the same get_pumf() call again; canpumf uses the zip it finds there.")
+}
+
 .find_version_zip <- function(dir) {
   if (!dir.exists(dir)) return(NULL)
   zips <- list.files(dir, pattern = "\\.zip$", ignore.case = TRUE, full.names = TRUE)
@@ -334,9 +347,12 @@ pumf_locate_or_download <- function(series,
           stop(series, " version '", version, "' was not found in the canpumf ",
                "collection. ",
                if (unreachable)
-                 paste0("Statistics Canada is currently unreachable, so the ",
+                 paste0("Statistics Canada is currently unreachable (or its ",
+                        "pages are behind a browser check), so the ",
                         series, " version list is hard-coded and may be ",
-                        "incomplete; try again later. "),
+                        "incomplete; try again later, or download the file ",
+                        "by hand. ", .pumf_manual_download_hint(version_dir),
+                        "\n"),
                "Check available versions with ",
                "list_pumf_catalogue(), or load a Borealis copy with ",
                "get_pumf(..., borealis = <doi>) (see ",
@@ -359,7 +375,11 @@ pumf_locate_or_download <- function(series,
       zip_path  <- file.path(version_dir, zip_name)
       .pumf_warn_cache_path_on_download()
       message("Downloading ", series, " ", version, " ...")
-      .pumf_download(url, zip_path, mode = "wb", quiet = FALSE)
+      tryCatch(
+        .pumf_download(url, zip_path, mode = "wb", quiet = FALSE),
+        canpumf_network_error = function(e) stop(.pumf_network_error(paste0(
+          conditionMessage(e), "\n",
+          .pumf_manual_download_hint(version_dir, url)))))
       # Where it came from, for the build stamp (.pumf_source_info()).
       .write_statcan_manifest(version_dir, url, zip_name, series, version)
       is_extracted <- FALSE  # need extraction after download

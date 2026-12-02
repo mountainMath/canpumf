@@ -142,6 +142,18 @@ robust_unzip <- function(path, exdir) {
                      error = function(e) 1L)
   ok <- identical(as.integer(status), 0L) &&
         file.exists(destfile) && file.info(destfile)$size > 0
+  # A file behind a Cloudflare browser check (StatCan's zips are not, as of
+  # November 2026, but its pages are): fetch it through a browser.
+  if (!ok && .statcan_is_challenged(url) && .statcan_browser_ok()) {
+    if (file.exists(destfile)) unlink(destfile)
+    .statcan_challenge_note(TRUE)
+    ok <- !inherits(tryCatch(
+      safeconduct::fetch(url, destfile, quiet = isTRUE(list(...)$quiet),
+                         timeout = max(timeout, 3600L),
+                         headed = .statcan_browser_headed()),
+      error = function(e) e), "error") &&
+      file.exists(destfile) && file.info(destfile)$size > 0
+  }
   if (!ok) {
     if (file.exists(destfile)) unlink(destfile)   # drop a truncated/empty file
     stop(.pumf_network_error(paste0(

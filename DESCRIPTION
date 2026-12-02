@@ -46,9 +46,10 @@ Suggests:
     DiagrammeRsvg,
     rsvg,
     pdftools,
+    safeconduct (>= 0.1.1),
     tidyr
 URL: https://github.com/mountainMath/canpumf, https://mountainmath.github.io/canpumf/
 BugReports: https://github.com/mountainMath/canpumf/issues
 VignetteBuilder: knitr
 Language: en-CA
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.1

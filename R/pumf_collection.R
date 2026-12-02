@@ -101,9 +101,49 @@ list_census_collection <- function() {
 #     from the cNN_ cycle prefix in the zip filename (e.g. c34_2019.zip ->
 #     "Cycle 34 (2019)"); TU_ET_2022.zip is the cycle-36 exception.
 #   cat5 (Giving/SGVP)       → Acronym="SGVP", Version=plain year e.g. "2023"
+#
+# The index page is behind a browser check since November 2026: it is read
+# through .statcan_read_html(), and when that fails the zip links come from
+# the StatCan catalogue (the user's persisted crawl or the snapshot shipped
+# with the package, 45250001 rows), and only then from the short hard-coded
+# .gss_collection_fallback().  The attribute `source` says which
+# ("statcan", "catalogue" or "fallback").
 list_gss_collection <- function() {
-  base_url <- "https://www150.statcan.gc.ca/n1/pub/45-25-0001/"
-  page     <- rvest::read_html(paste0(base_url, "index-eng.htm"))
+  base_url <- .gss_index_base
+  links <- tryCatch({
+    page <- .statcan_read_html(paste0(base_url, "index-eng.htm"))
+    zip_nodes <- rvest::html_elements(page, 'a[href$=".zip"]')
+    tibble::tibble(href = rvest::html_attr(zip_nodes, "href"),
+                   year = trimws(rvest::html_text(zip_nodes)))
+  }, error = function(e) NULL)
+  source <- "statcan"
+  if (is.null(links) || !nrow(links)) {
+    links  <- .gss_links_from_catalogue()
+    source <- "catalogue"
+  }
+  if (is.null(links) || !nrow(links))
+    return(structure(.gss_collection_fallback(), source = "fallback"))
+  structure(.gss_collection_from_links(links), source = source)
+}
+
+.gss_index_base <- "https://www150.statcan.gc.ca/n1/pub/45-25-0001/"
+
+# The GSS/SGVP zip links of the StatCan catalogue (persisted crawl or shipped
+# snapshot), in the shape of the index page's: `href` relative to the index,
+# `year` the link text (the catalogue's edition).  NULL when there are none.
+.gss_links_from_catalogue <- function(cache_path = getOption("canpumf.cache_path")) {
+  cat <- tryCatch(.statcan_catalogue_cached(cache_path), error = function(e) NULL)
+  if (is.null(cat) || !nrow(cat)) return(NULL)
+  rows <- cat[.statcan_norm_id(cat$catalogue_id) == "45250001" &
+                startsWith(cat$url %||% "", .gss_index_base), , drop = FALSE]
+  if (!nrow(rows)) return(NULL)
+  tibble::tibble(href = substring(rows$url, nchar(.gss_index_base) + 1L),
+                 year = rows$edition)
+}
+
+# Collection rows from the index's zip links (`href`, `year`).
+.gss_collection_from_links <- function(links) {
+  base_url <- .gss_index_base
 
   # Static mapping: cat directory -> survey metadata
   cat_meta <- tibble::tribble(
@@ -120,11 +160,7 @@ list_gss_collection <- function() {
     "cat10", "General Social Survey - Health",            "GSS",    "3894",         "Health"
   )
 
-  zip_nodes <- rvest::html_elements(page, 'a[href$=".zip"]')
-  tibble::tibble(
-    href    = rvest::html_attr(zip_nodes, "href"),
-    year    = trimws(rvest::html_text(zip_nodes))
-  ) |>
+  links |>
     dplyr::filter(!is.na(.data$href)) |>
     dplyr::mutate(
       url = paste0(base_url, .data$href),
@@ -158,6 +194,18 @@ list_gss_collection <- function() {
 #' Each source returns its own columns (below); pass the series and version a
 #' row names to [get_pumf()].  All of them need an internet connection, and
 #' each degrades gracefully when its site is unreachable.
+#'
+#' @section Statistics Canada's browser check:
+#' Statistics Canada's web pages sit behind a Cloudflare browser check that
+#' refuses plain HTTP clients (the download files are not affected).  canpumf
+#' avoids the pages where it can: the LFS file list is guessed from the file
+#' naming scheme and checked, and the GSS list falls back to the catalogue
+#' snapshot shipped with the package.  A page that is still needed is read
+#' through headless Chrome when the suggested package
+#' [safeconduct](https://github.com/mountainMath/safeconduct) is installed
+#' (it needs Chrome or Chromium); `options(canpumf.browser = FALSE)` turns
+#' that off.  When a download fails, the error says which URL to open in a
+#' web browser and where to save the file so that [get_pumf()] picks it up.
 #'
 #' @section `source = "canpumf"`:
 #' The series and versions canpumf has download wrappers for.  Census versions
@@ -381,27 +429,13 @@ list_pumf_catalogue <- function(source = c("canpumf", "statcan", "borealis",
                                 stringr::str_match(.data$url, "(\\d{4})-CSV")[, 2L]))
   }
 
-  # Pre-2006 LFS PUMF monthly releases are EFT-only.  Scrape the catalogue
-  # index to discover which year/month combinations StatCan has published.
-  # Catalogue entries follow the pattern 71M0001X{YYYY}{MMM} (3-digit month).
-  lfs_eft_versions <- tryCatch({
-    cat_page <- rvest::read_html("https://www150.statcan.gc.ca/n1/en/catalogue/71M0001X")
-    hrefs    <- rvest::html_attr(rvest::html_elements(cat_page, "a"), "href")
-    m        <- stringr::str_match(hrefs, "71M0001X(\\d{4})(\\d{3})$")
-    m        <- m[!is.na(m[, 1L]), , drop = FALSE]
-    year     <- as.integer(m[, 2L])
-    month    <- as.integer(m[, 3L])
-    eft      <- year < 2006L & month >= 1L & month <= 12L
-    tibble::tibble(
-      Acronym = "LFS",
-      Version = paste0(m[eft, 2L], "-",
-                        formatC(month[eft], width = 2L, flag = "0")),
-      url     = "(EFT)"
-    ) |> distinct()
-  }, error = function(e) {
-    tibble::tibble(Acronym = character(0L), Version = character(0L),
-                   url     = character(0L))
-  })
+  # Pre-2006 LFS PUMF monthly releases are EFT-only (load them from Borealis
+  # as LFS_HIST).  The months are the ones the 71M0001X catalogue page listed
+  # (its first page, which is what the scrape of it used to see); the page is
+  # behind a browser check since November 2026 and the list cannot change.
+  lfs_eft_versions <- tibble::tibble(Acronym = "LFS",
+                                     Version = .lfs_eft_months,
+                                     url     = "(EFT)")
   lfs_versions <- bind_rows(lfs_versions, lfs_eft_versions)
 
   sfs_versions <- tibble::tibble(Acronym="SFS",
@@ -423,22 +457,28 @@ list_pumf_catalogue <- function(source = c("canpumf", "statcan", "borealis",
 
   gss_all <- tryCatch(
     list_gss_collection(),
-    error = function(e) .gss_collection_fallback()
+    error = function(e) structure(.gss_collection_fallback(), source = "fallback")
   )
 
   census_download   <- list_census_collection()
   scrape_failed_lfs <- is.null(lfs_links)
   scrape_failed_cen <- identical(census_download, .census_collection_fallback())
-  scrape_failed_gss <- identical(gss_all, .gss_collection_fallback())
+  scrape_failed_gss <- !identical(attr(gss_all, "source"), "statcan")
 
   if (scrape_failed_lfs || scrape_failed_cen || scrape_failed_gss) {
     what <- c(if (scrape_failed_cen) "Census",
               if (scrape_failed_lfs) "LFS",
               if (scrape_failed_gss) "GSS/SGVP")
-    warning("Statistics Canada website unreachable; ",
-            paste(what, collapse = " and "),
-            " version list(s) are hard-coded and may be incomplete.",
-            call. = FALSE)
+    # Once per session and set of lists: without a browser the GSS index is
+    # never readable, so this would otherwise fire on every lookup.  A list
+    # that fails later in the session still warns.
+    .pumf_once_per_session(
+      paste0("statcan_unreachable_", paste(what, collapse = "+")),
+      warning("Statistics Canada website unreachable (or behind a browser ",
+              "check, see the 'safeconduct' package); ",
+              paste(what, collapse = " and "),
+              " version list(s) come from stored copies and may be ",
+              "incomplete.", call. = FALSE))
   }
 
   unreachable <- c(if (scrape_failed_cen) "Census",
@@ -523,19 +563,52 @@ list_pumf_catalogue <- function(source = c("canpumf", "statcan", "borealis",
 }
 
 # The "CSV" download links of the LFS PUMF publication page, as a tibble with
-# `url` (absolute) and `title` (the anchor's title attribute), or NULL when
-# StatCan is unreachable.  .canpumf_collection() derives the version from
-# the URL and .lfs_pumf_versions() from the title; the two
-# agree for the links StatCan posts, and each keeps its own derivation.
+# `url` (absolute) and `title` (the anchor's title, "October 2026 | PUMF: CSV"
+# or "2025 | PUMF: CSV"), or NULL when StatCan is unreachable.
+# .canpumf_collection() derives the version from the URL and
+# .lfs_pumf_versions() from the title; the two agree for the links StatCan
+# posts, and each keeps its own derivation.
+#
+# The page sits behind a Cloudflare browser check (November 2026) while the
+# zips do not, so the links are guessed first (.lfs_guess_csv_links()) and the
+# page is read, through a browser if need be (.statcan_read_html()), only when
+# the guess misses the latest release.  The result is kept for an hour.
 .lfs_pumf_page_base <- "https://www150.statcan.gc.ca/n1/pub/71m0001x/"
 
 # The annual LFS PUMFs listed by .canpumf_collection() when StatCan is
 # unreachable (at <base>2021001/hist/YYYY-CSV.zip).  Extend by one year when
 # StatCan posts the next annual file.
 .lfs_annual_fallback_years <- 2006:2025
+
+# The pre-2006 LFS PUMF months StatCan lists as EFT-only products
+# (catalogue 71M0001X<YYYY><0MM>), as listed in November 2026.
+.lfs_eft_months <- c(
+  sprintf("2000-%02d", 3:12),
+  sprintf("2001-%02d", c(1:2, 8:12)),
+  sprintf("%d-%02d", rep(2002:2005, each = 12L), 1:12))
+
+.lfs_links_cache <- new.env(parent = emptyenv())
+
 .lfs_scrape_csv_links <- function() {
+  hit <- .lfs_links_cache$links
+  if (!is.null(hit) &&
+      difftime(Sys.time(), hit$fetched, units = "mins") < 60)
+    return(hit$data)
+  guess <- .lfs_guess_csv_links()
+  # Without the page, a partial guess still beats the hard-coded list, but
+  # only when StatCan answered at least one probe (otherwise it is the
+  # hard-coded list, and the caller should say StatCan was unreachable).
+  out <- if (isTRUE(attr(guess, "complete"))) guess else
+    .lfs_read_csv_links() %||% (if (isTRUE(attr(guess, "probed") > 0L)) guess)
+  if (!is.null(out)) attr(out, "complete") <- attr(out, "probed") <- NULL
+  .lfs_links_cache$links <- list(fetched = Sys.time(), data = out)
+  out
+}
+
+# The links on the publication page itself; NULL when it cannot be read.
+.lfs_read_csv_links <- function() {
   a <- tryCatch(
-    rvest::read_html(paste0(.lfs_pumf_page_base, "71m0001x2021001-eng.htm")) |>
+    .statcan_read_html(paste0(.lfs_pumf_page_base, "71m0001x2021001-eng.htm")) |>
       rvest::html_elements("a"),
     error = function(e) NULL)
   if (is.null(a)) return(NULL)
@@ -543,4 +616,49 @@ list_pumf_catalogue <- function(source = c("canpumf", "statcan", "borealis",
   tibble::tibble(
     url   = .statcan_abs_url(rvest::html_attr(a, "href"), base = .lfs_pumf_page_base),
     title = rvest::html_attr(a, "title"))
+}
+
+# The links the page would carry, guessed from StatCan's naming and probed
+# (.statcan_probe_urls()): the annual files 2021001/hist/YYYY-CSV.zip from 2006
+# to last year, and the monthly files 2021001/YYYY-MM-CSV.zip of this year (and
+# of last year while its annual file is not out; a year's months are replaced
+# by its annual file in February of the next year).  Same columns as the page,
+# newest first.  The attribute `complete` is TRUE when the release expected by
+# now -- the month before last, as a month is published early in the month
+# after -- was found as a monthly or as its year's annual file; otherwise the
+# naming may have changed and the caller reads the page.  The attribute
+# `probed` counts the probes StatCan answered with a file.
+#
+# The probes are few and two at a time: a burst of some forty requests made
+# Cloudflare escalate its check, so that the browser read of the page that
+# followed did not pass it headless (December 2026).  The annual files of
+# .lfs_annual_fallback_years are taken as present, not probed.
+.lfs_guess_csv_links <- function(today = Sys.Date()) {
+  cy <- as.integer(format(today, "%Y"))
+  cm <- as.integer(format(today, "%m"))
+  annual_url <- function(y) paste0(.lfs_pumf_page_base, "2021001/hist/", y, "-CSV.zip")
+  monthly_url <- function(m) paste0(.lfs_pumf_page_base, "2021001/", m, "-CSV.zip")
+
+  known <- .lfs_annual_fallback_years[.lfs_annual_fallback_years < cy]
+  new_years <- setdiff(seq.int(max(known) + 1L, length.out = max(0L, cy - 1L - max(known))),
+                       known)
+  hit_years <- .statcan_probe_urls(annual_url(new_years), max_parallel = 2L)
+  years <- c(known, new_years[hit_years])
+  months <- sprintf("%d-%02d", cy, seq_len(cm))
+  if (!(cy - 1L) %in% years) months <- c(sprintf("%d-%02d", cy - 1L, 1:12), months)
+  hit_months <- .statcan_probe_urls(monthly_url(months), max_parallel = 2L)
+  months <- months[hit_months]
+  months <- rev(months)
+  years  <- sort(years, decreasing = TRUE)
+
+  expected <- seq(as.Date(sprintf("%d-%02d-01", cy, cm)), by = "-2 months",
+                  length.out = 2L)[[2L]]
+  complete <- any(c(format(expected, "%Y-%m"), format(expected, "%Y")) %in%
+                    c(months, as.character(years)))
+  structure(tibble::tibble(
+    url   = c(monthly_url(months), annual_url(years)),
+    title = c(paste0(month.name[as.integer(substr(months, 6L, 7L))], " ",
+                     substr(months, 1L, 4L), " | PUMF: CSV"),
+              paste0(years, " | PUMF: CSV"))),
+    complete = complete, probed = sum(hit_years) + sum(hit_months))
 }

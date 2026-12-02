@@ -89,7 +89,14 @@ in a later release.
 
 * **`remove_pumf_cache()` gained a `lang` argument** that drops one language from a bilingual build and gives the space back. `remove_pumf_cache("SFS", "2019", lang = "fra")` drops the French table, its sidecar tables, the bootstrap-weight views 0.6.0 made for it and its build-stamp and dictionary rows, keeps the English tables, the shared bootstrap-weight tables, the metadata and the raw files, and then compacts the DuckDB file by copying what remains into a fresh file, since DuckDB does not truncate a file when a table is dropped. Dropping the last language deletes the file. It needs the write lock, so open tbls have to be closed first; the longitudinal series are not supported.
 
-## StatCan unreachable
+## StatCan unreachable, or behind a browser check
+
+* **Statistics Canada's web pages now sit behind a Cloudflare browser check**, which refuses plain HTTP clients; the download files themselves are still served. canpumf now works around it:
+  * The LFS file list is guessed from StatCan's naming scheme (this year's monthly files, the annual files) and each guess is checked with a one-byte request, so `get_pumf("LFS", ...)` and `list_pumf_catalogue("lfs")` no longer need the LFS page. The page is read only when the newest expected file is missing. The pre-2006 EFT months are a fixed list.
+  * The GSS/SGVP version list falls back to the catalogue snapshot shipped with the package, which lists more cycles than the earlier hard-coded fallback.
+  * The warning that a version list comes from stored copies is given once per session (per set of lists), not at every lookup.
+  * A page that is behind the check is read through headless Chrome with the **safeconduct** package (in Suggests, version 0.1.1 or later; it needs Chrome or Chromium). The first time this happens in a session, a message says so, or says how to make it possible. `options(canpumf.browser = FALSE)` turns this off. A download refused by the check is fetched through the same browser.
+  * When a download fails, the error now says how to get the file by hand: open the URL in a web browser, save the zip into the version directory it names (`<cache_path>/<series>/<version>/`) and run the same `get_pumf()` call again.
 
 * **The annual LFS files 2006–2025 can be downloaded when the StatCan website is down.** The LFS version list is scraped from StatCan's LFS page; when that page could not be read, the collection's hard-coded fallback listed no LFS versions, so `get_pumf("LFS", "2023")` reported that the version does not exist. The fallback now lists the annual files, whose URLs are stable (the monthly files rotate off the page and are not included), and a version missing from a hard-coded list says that StatCan is currently unreachable and the list may be incomplete.
 
