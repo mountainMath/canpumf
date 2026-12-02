@@ -88,6 +88,7 @@ copies.
 
 * local macOS 27 (aarch64-apple-darwin23), R 4.6.2, duckdb 2.0.1,
   `R CMD check --as-cran`
+* win-builder: R-release (R 4.6.2) and R-devel (2026-11-17 r90926)
 * GitHub Actions: macOS (release), Windows (release), Ubuntu (devel, release,
   oldrel-1)
 
