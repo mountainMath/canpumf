@@ -344,7 +344,10 @@ pumf_locate_or_download <- function(series,
         if (is.null(bor_doi) && is.null(url)) {
           list_name <- if (series %in% c("GSS", "SGVP")) "GSS/SGVP" else series
           unreachable <- list_name %in% attr(row, "statcan_unreachable")
-          stop(series, " version '", version, "' was not found in the canpumf ",
+          # With StatCan unreachable the miss may be the stored list's, not
+          # the user's: a network error, which get_pumf() turns into a
+          # message and NULL (CRAN policy for Internet resources).
+          msg <- paste0(series, " version '", version, "' was not found in the canpumf ",
                "collection. ",
                if (unreachable)
                  paste0("Statistics Canada is currently unreachable (or its ",
@@ -356,7 +359,9 @@ pumf_locate_or_download <- function(series,
                "Check available versions with ",
                "list_pumf_catalogue(), or load a Borealis copy with ",
                "get_pumf(..., borealis = <doi>) (see ",
-               "list_pumf_catalogue(\"borealis\")).", call. = FALSE)
+               "list_pumf_catalogue(\"borealis\")).")
+          if (unreachable) stop(.pumf_network_error(msg))
+          stop(msg, call. = FALSE)
         }
         if (is.null(bor_doi))
           stop(series, " ", version, " is distributed via Statistics Canada's ",

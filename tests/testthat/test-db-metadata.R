@@ -457,6 +457,22 @@ test_that(".pumf_prov_from_db: a file outside a cache layout has no cache_path",
   expect_error(canpumf:::.pumf_tbl_prov(dplyr::tbl(con, "pumf_build_info")), "provenance")
 })
 
+test_that("a closed connection's provenance does not pass to the next one", {
+  # The registry key is the connection's C++ address; after a close without
+  # close_pumf() and a gc() the allocator reuses it (CI on macOS).
+  c1 <- DBI::dbConnect(duckdb::duckdb())
+  canpumf:::.pumf_register_con(c1, "OLD", "v", NA_character_, "eng")
+  key <- format(c1@conn_ref)
+  DBI::dbDisconnect(c1, shutdown = TRUE)
+  c2 <- DBI::dbConnect(duckdb::duckdb())
+  withr::defer(DBI::dbDisconnect(c2, shutdown = TRUE))
+  # stand-in for the address reuse: file the stale entry under c2's key
+  reg <- canpumf:::.pumf_con_registry
+  reg[[format(c2@conn_ref)]] <- reg[[key]]
+  expect_null(canpumf:::.pumf_lookup_con(c2))
+  expect_false(exists(format(c2@conn_ref), envir = reg, inherits = FALSE))
+})
+
 test_that("the readers never open a write connection", {
   tmp <- withr::local_tempdir()
   db  <- .described_db(tmp)

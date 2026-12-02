@@ -62,8 +62,18 @@
   invisible(n_closed)
 }
 
+# An entry whose connection is no longer valid is stale: the connection was
+# closed without close_pumf() (DBI::dbDisconnect(), a refresh), and once it is
+# garbage-collected the allocator hands its address to the next connection,
+# which would inherit the old survey's provenance.  It is dropped.
 .pumf_lookup_con <- function(con) {
-  .pumf_con_registry[[format(con@conn_ref)]]
+  key   <- format(con@conn_ref)
+  entry <- .pumf_con_registry[[key]]
+  if (!is.null(entry) && !DBI::dbIsValid(entry$con)) {
+    rm(list = key, envir = .pumf_con_registry)
+    return(NULL)
+  }
+  entry
 }
 
 # Drop the provenance entry of a connection, if it has one.  Connections from

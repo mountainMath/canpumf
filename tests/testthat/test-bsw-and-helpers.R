@@ -1022,7 +1022,15 @@ test_that("StatCan unreachable: annual LFS versions are hard-coded, a miss says 
       expect_error(
         suppressWarnings(pumf_locate_or_download("LFS", "2099",
                                                  cache_path = withr::local_tempdir())),
-        "Statistics Canada is currently unreachable.*so the LFS version list.*load it by hand")
+        "Statistics Canada is currently unreachable.*so the LFS version list.*load it by hand",
+        class = "canpumf_network_error")
+      # ... which get_pumf() turns into a message and NULL (CRAN's donttest
+      # run of 0.6.0 stopped here: the miss was a plain error)
+      expect_message(
+        res <- suppressWarnings(get_pumf("LFS", "2099",
+                                         cache_path = withr::local_tempdir())),
+        "Statistics Canada is currently unreachable")
+      expect_null(res)
     }
   )
 })

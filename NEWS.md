@@ -96,11 +96,14 @@ in a later release.
   * The GSS/SGVP version list falls back to the catalogue snapshot shipped with the package, which lists more cycles than the earlier hard-coded fallback.
   * The warning that a version list comes from stored copies is given once per session (per set of lists), not at every lookup.
   * A page that is behind the check is read through headless Chrome with the **safeconduct** package (in Suggests, version 0.1.1 or later; it needs Chrome or Chromium). The first time this happens in a session, a message says so, or says how to make it possible. `options(canpumf.browser = FALSE)` turns this off. A download refused by the check is fetched through the same browser.
+  * A version missing from a stored version list while StatCan is unreachable is now a network condition: `get_pumf()` gives the message and returns `NULL`, as it does for a failed download, instead of stopping with an error (CRAN's `--run-donttest` check of 0.6.0 failed in the `add_lfs_SURVDATE()` example this way).
   * When a download fails, the error now says how to get the file by hand: open the URL in a web browser, save the zip into the version directory it names (`<cache_path>/<series>/<version>/`) and run the same `get_pumf()` call again.
 
 * **The annual LFS files 2006–2025 can be downloaded when the StatCan website is down.** The LFS version list is scraped from StatCan's LFS page; when that page could not be read, the collection's hard-coded fallback listed no LFS versions, so `get_pumf("LFS", "2023")` reported that the version does not exist. The fallback now lists the annual files, whose URLs are stable (the monthly files rotate off the page and are not included), and a version missing from a hard-coded list says that StatCan is currently unreachable and the list may be incomplete.
 
 ## duckdb 1.5.6
+
+* **A connection closed without `close_pumf()` no longer passes its survey to the next one.** The provenance registry is keyed by the connection's memory address, which is reused once the closed connection is garbage-collected; a stale entry is now dropped when looked up.
 
 * **canpumf works with duckdb 1.5.6**, which no longer ignores `read_only` when the R session already has the database file open in the other mode and fails in `dbConnect()` instead. A write attempted while a `get_pumf()` tbl holds the file (`remove_pumf_cache(lang = )`, a build of the other language) reported duckdb's error instead of the instruction to `close_pumf()` the tbl; it reports the instruction again, and so does `get_pumf(read_only = FALSE)`, which earlier duckdb versions answered with a connection that could not write. A read while the session holds the file read-write (`get_pumf(read_only = FALSE)`) failed, and `list_pumf_cache()` lost its `built_with` value; reads share that connection's database instance again, as they did before.
 
