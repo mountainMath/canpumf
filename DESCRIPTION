@@ -46,7 +46,7 @@ Suggests:
     DiagrammeRsvg,
     rsvg,
     pdftools,
-    safeconduct (>= 0.1.1),
+    safeconduct,
     tidyr
 URL: https://github.com/mountainMath/canpumf, https://mountainmath.github.io/canpumf/
 BugReports: https://github.com/mountainMath/canpumf/issues
