@@ -1714,6 +1714,20 @@
   # clones cleanly for new release years.
   .entries_for("ITS", c("2018", "2019"), file_mask = "VTS_\\d{4}_PUMF\\.txt"),
 
+  # ---- VTS: Visitor Travel Survey (Air Exit Survey file) --------------------
+  # Same StatCan product as ITS 2018/2019 (24-25-0002) but a different file from
+  # 2023 on: a CSV with 500 bootstrap weights in a second CSV and no command
+  # files, so all metadata comes from the bilingual PDF codebook
+  # (parse_pdf_codebook()).  StatCan lists no file for 2020-2022.  The bootstrap
+  # file repeats the weight.  VTS 2018/2019 point to ITS, see
+  # pumf_resolve_version().
+  .entries_for("VTS", c("2023", "2024"),
+    file_mask       = "aes_\\d{4}_pumf\\.csv",
+    bsw_file_mask   = "aes_\\d{4}_pumf_bootstrap\\.csv",
+    bsw_join_key    = "VPUMFID",
+    bsw_drop_cols   = "VWEIGHTP",
+    download_format = "CSV"),
+
   list(
   # ---- Census of Population -------------------------------------------------
   # 2021 and 2016 are downloadable. Older years are EFT-only (user deposits zip).
@@ -2157,6 +2171,9 @@ pumf_resolve_version <- function(series, version,
                                  cache_path = getOption("canpumf.cache_path",
                                                         tempdir())) {
   if (is.null(version)) return(NULL)
+  if (series == "VTS" && version %in% c("2018", "2019"))
+    stop("The Visitor Travel Survey files of 2018 and 2019 are the series \"ITS\" ",
+         "in canpumf: use get_pumf(\"ITS\", \"", version, "\").", call. = FALSE)
   if (series == "GSS") {
     a <- .pumf_gss_alias(version)
     if (!is.null(a)) return(a)

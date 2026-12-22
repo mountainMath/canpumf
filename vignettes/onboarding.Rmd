@@ -63,7 +63,7 @@ The two names you choose — `<series>` and `<version>` — are the identifiers 
 will pass to `get_pumf(series, version)`. A few conventions matter:
 
 * **`series`** is the survey acronym used throughout the package: `"SHS"`,
-  `"SFS"`, `"CHS"`, `"GSS"`, `"ITS"`, `"SGVP"`, `"Census"`, `"LFS"`, …
+  `"SFS"`, `"CHS"`, `"GSS"`, `"ITS"`, `"VTS"`, `"SGVP"`, `"Census"`, `"LFS"`, …
   Use the existing acronym for a new year of an existing survey so it joins its
   siblings. For a genuinely new survey pick a short, stable acronym.
 * **`version`** is normally the four-digit reference year (`"2023"`). Sticking to

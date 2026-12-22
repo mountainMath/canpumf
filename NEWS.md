@@ -17,6 +17,19 @@ check.
   `refresh = "all"` re-reads every survey.
 * Once a browser session is open, each page takes one request instead of three.
 
+New survey and loading:
+
+* The Visitor Travel Survey is available for 2023 and 2024 as
+  `get_pumf("VTS", "2023")`, with bilingual labels and the 500 bootstrap
+  weights (#36).  From 2023 on the file covers visitors leaving by air (the Air
+  Exit Survey).  The 2018 and 2019 files stay under `"ITS"`; asking for them as
+  `"VTS"` says so.
+* The PDF codebook parser reads continuous variables: a range row makes the
+  variable numeric, and codes longer than four digits such as `9999996`
+  "Valid skip" are recognised.
+* A version missing from the stored catalogue whose download address canpumf
+  knows no longer reads the LFS, GSS and Census pages before downloading.
+
 # canpumf 0.7.0
 
 ## API consolidation

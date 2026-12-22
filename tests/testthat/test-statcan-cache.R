@@ -264,6 +264,19 @@ test_that(".pumf_resolve_collection_row: falls back to curated for SGVP and on m
     })
 })
 
+test_that(".pumf_resolve_collection_row: hard-coded URLs need no web page", {
+  # A version missing from the stored catalogue (VTS 2024, released after the
+  # shipped snapshot) must not build the whole curated collection, which reads
+  # the LFS, GSS and Census pages.
+  testthat::with_mocked_bindings(
+    .statcan_catalogue_cached = function(cache_path = NULL) NULL,
+    .canpumf_collection = function(...) stop("web pages must not be read"),
+    {
+      row <- canpumf:::.pumf_resolve_collection_row("VTS", "2024", NULL)
+      expect_match(row$url, "24-25-0002/2021001/2024/CSV\\.zip$")
+    })
+})
+
 # ---- failed, partial and resumed crawls --------------------------------------
 
 .clear_catalogue_cache <- function()

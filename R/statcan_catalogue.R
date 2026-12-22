@@ -387,7 +387,7 @@
 # Giving/Volunteering surveys now live under the GSS (GSSP) umbrella, so no
 # separate SGVP entry is needed.
 .statcan_supported_series <- c("GSS", "SHS", "SFS", "CPSS", "CIS", "CHS",
-                               "ITS", "CCAHS", "CHSS", "CIUS")
+                               "ITS", "VTS", "CCAHS", "CHSS", "CIUS")
 
 # Drop crawl rows whose format contradicts the registry's `download_format` for
 # that (Acronym, Version).  Rows for surveys/versions with no such override, and
@@ -499,7 +499,9 @@
 # so freshly released editions resolve without a registry/curated-list edit; on
 # a miss -- or for series the scraper deliberately does not cover (LFS and Census
 # keep their dedicated paths; SGVP ships under reused zip names the umbrella
-# crawl can't disambiguate) -- it falls back to the curated list_pumf_catalogue().
+# crawl can't disambiguate) -- it falls back to the curated list_pumf_catalogue(),
+# its hard-coded rows first: the whole collection reads the LFS, GSS and Census
+# pages, through a browser when StatCan asks for the check.
 # Returns a 0- or 1-row tibble carrying at least Acronym/Version/url.
 .pumf_resolve_collection_row <- function(series, version,
                                          cache_path = getOption("canpumf.cache_path")) {
@@ -510,6 +512,9 @@
       if (nrow(hit)) return(hit)
     }
   }
+  static <- .canpumf_static_collection()
+  hit <- static[static$Acronym == series & static$Version == version, , drop = FALSE]
+  if (nrow(hit)) return(hit)
   coll <- tryCatch(.canpumf_collection(), error = function(e) NULL)
   if (is.null(coll))
     return(tibble::tibble(Acronym = character(), Version = character(),

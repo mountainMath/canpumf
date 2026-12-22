@@ -369,10 +369,10 @@ list_pumf_catalogue <- function(source = c("canpumf", "statcan", "borealis",
 }
 
 
-# The curated collection behind list_pumf_catalogue("canpumf"): every series
-# and version canpumf has download wrappers for (Census versions scraped,
-# the rest hard-coded).
-.canpumf_collection <- function(){
+# The hard-coded part of the curated collection: the series whose download URLs
+# are listed here.  No web page is read, so .pumf_resolve_collection_row() looks
+# here before it builds the whole .canpumf_collection().
+.canpumf_static_collection <- function() {
   ccahs <- tibble::tibble(Title = "Canadian COVID-19 Antibody and Health Survey",
                   Acronym = "CCAHS",
                   Version=c("1"),
@@ -430,6 +430,39 @@ list_pumf_catalogue <- function(source = c("canpumf", "statcan", "borealis",
                          url=c("https://www150.statcan.gc.ca/n1/pub/24-25-0002/2021001/2019/SPSS.zip",
                                "https://www150.statcan.gc.ca/n1/pub/24-25-0002/2021001/2018/SPSS.zip"))
 
+  vts_versions <- tibble::tibble(Acronym="VTS",
+                         Version=c("2024","2023"),
+                         url=c("https://www150.statcan.gc.ca/n1/pub/24-25-0002/2021001/2024/CSV.zip",
+                               "https://www150.statcan.gc.ca/n1/pub/24-25-0002/2021001/2023/CSV.zip"))
+
+  sfs_versions <- tibble::tibble(Acronym="SFS",
+                         Version=c("1999","2005","2012","2016","2019","2023"),
+                         url=c("https://www150.statcan.gc.ca/n1/pub/13m0006x/2021001/SFS1999-eng.zip",
+                               "https://www150.statcan.gc.ca/n1/pub/13m0006x/2021001/SFS2005-eng.zip",
+                               "https://www150.statcan.gc.ca/n1/pub/13m0006x/2021001/SFS2012-eng.zip",
+                               "https://www150.statcan.gc.ca/n1/pub/13m0006x/2021001/SFS2016-eng.zip",
+                               "https://www150.statcan.gc.ca/n1/pub/13m0006x/2021001/SFS2019__PUMF_E.zip",
+                               "https://www150.statcan.gc.ca/n1/pub/13m0006x/2021001/SFS2023-eng.zip"))
+  cis_versions <- tibble::tibble(Acronym="CIS",
+                         Version=c("2022", "2021", "2020", "2019", "2018", "2017"),
+                         url=c("https://www150.statcan.gc.ca/n1/pub/72m0003x/2024001/2022.zip",
+                               "https://www150.statcan.gc.ca/n1/en/pub/72m0003x/2024001/2021.zip",
+                               "https://www150.statcan.gc.ca/n1/en/pub/72m0003x/2023002/2020.zip",
+                               "https://www150.statcan.gc.ca/n1/en/pub/72m0003x/2021001/2019.zip",
+                               "https://www150.statcan.gc.ca/n1/en/pub/72m0003x/2021001/2018-eng.zip",
+                               "https://www150.statcan.gc.ca/n1/en/pub/72m0003x/2019001/2017-eng.zip"))
+
+  bind_rows(chs, cpss, shs, ccahs, chss, pals,
+            its_versions |> mutate(Title = "International Travel Survey", `Survey Number` = "3152"),
+            vts_versions |> mutate(Title = "Visitor Travel Survey", `Survey Number` = "5261"),
+            sfs_versions |> mutate(Title = "Survey of Financial Securities", `Survey Number` = "2620"),
+            cis_versions |> mutate(Title = "Canadian Income Survey", `Survey Number` = "5200"))
+}
+
+# The curated collection behind list_pumf_catalogue("canpumf"): every series
+# and version canpumf has download wrappers for (LFS, GSS/SGVP and Census
+# versions scraped, the rest from .canpumf_static_collection()).
+.canpumf_collection <- function(){
   # Version from the download URL ("..._2024-01-CSV.zip" -> "2024-01",
   # "..._2024-CSV.zip" -> "2024").
   # StatCan unreachable: the annual files, whose URLs are stable (the monthly
@@ -455,23 +488,6 @@ list_pumf_catalogue <- function(source = c("canpumf", "statcan", "borealis",
                                      Version = .lfs_eft_months,
                                      url     = "(EFT)")
   lfs_versions <- bind_rows(lfs_versions, lfs_eft_versions)
-
-  sfs_versions <- tibble::tibble(Acronym="SFS",
-                         Version=c("1999","2005","2012","2016","2019","2023"),
-                         url=c("https://www150.statcan.gc.ca/n1/pub/13m0006x/2021001/SFS1999-eng.zip",
-                               "https://www150.statcan.gc.ca/n1/pub/13m0006x/2021001/SFS2005-eng.zip",
-                               "https://www150.statcan.gc.ca/n1/pub/13m0006x/2021001/SFS2012-eng.zip",
-                               "https://www150.statcan.gc.ca/n1/pub/13m0006x/2021001/SFS2016-eng.zip",
-                               "https://www150.statcan.gc.ca/n1/pub/13m0006x/2021001/SFS2019__PUMF_E.zip",
-                               "https://www150.statcan.gc.ca/n1/pub/13m0006x/2021001/SFS2023-eng.zip"))
-  cis_versions <- tibble::tibble(Acronym="CIS",
-                         Version=c("2022", "2021", "2020", "2019", "2018", "2017"),
-                         url=c("https://www150.statcan.gc.ca/n1/pub/72m0003x/2024001/2022.zip",
-                               "https://www150.statcan.gc.ca/n1/en/pub/72m0003x/2024001/2021.zip",
-                               "https://www150.statcan.gc.ca/n1/en/pub/72m0003x/2023002/2020.zip",
-                               "https://www150.statcan.gc.ca/n1/en/pub/72m0003x/2021001/2019.zip",
-                               "https://www150.statcan.gc.ca/n1/en/pub/72m0003x/2021001/2018-eng.zip",
-                               "https://www150.statcan.gc.ca/n1/en/pub/72m0003x/2019001/2017-eng.zip"))
 
   gss_all <- tryCatch(
     list_gss_collection(),
@@ -511,11 +527,8 @@ list_pumf_catalogue <- function(source = c("canpumf", "statcan", "borealis",
     tibble::tibble(Title = "Census of population", Acronym = "Census",
                    `Survey Number` = "3901", Version = versions, url = "(EFT)")
 
-  bind_rows(chs, cpss, shs, ccahs, chss, pals) |>
+  .canpumf_static_collection() |>
     bind_rows(lfs_versions |> mutate(Title = "Labour Force Survey", `Survey Number` = "3701"),
-              its_versions |> mutate(Title = "International Travel Survey", `Survey Number` = "3152"),
-              sfs_versions |> mutate(Title = "Survey of Financial Securities", `Survey Number` = "2620"),
-              cis_versions |> mutate(Title = "Canadian Income Survey", `Survey Number` = "5200"),
               gss_all,
               census_eft(paste0(seq(1971, last_eft_year, 5), " (individuals)")),
               census_eft(paste0(seq(1971, last_eft_year, 5), " (households)")),
