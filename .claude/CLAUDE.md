@@ -114,6 +114,7 @@ Users set `options(canpumf.cache_path = "<path>")` (typically in `.Rprofile`). W
 ```
 <cache_path>/
   pumf_catalogue.rds        # persisted StatCan catalogue scrape
+  pumf_catalogue_progress.rds  # surveys read by an unfinished StatCan crawl, for the next one
   borealis_catalogue.rds    # persisted Borealis catalogue
   <series>/<version>/
     <original>.zip          # retained (Borealis: loose files + borealis_manifest.csv; a CSV data file is kept as <name>.csv.gz)

@@ -77,32 +77,52 @@
 
 # Parsed HTML of a StatCan page: a plain request first, and when the page is
 # behind the browser check, a read through a browser (safeconduct).  Errors
-# (a canpumf_network_error) when neither works; callers fall back.
+# (a canpumf_network_error) when neither works; callers fall back.  A page
+# StatCan answers with 404 or 410 raises the subclass canpumf_page_missing: the
+# page is gone, which is an answer, not an outage.
+#
+# While a crawl holds a browser session (.statcan_with_browser()) the plain
+# request and the challenge probe are skipped: the session was only opened
+# because the site is challenged, and every extra request from this address
+# brings Cloudflare closer to tightening the check.
 .statcan_read_html <- function(url) {
   hit <- .statcan_page_cache[[url]]
   if (!is.null(hit)) return(rvest::read_html(hit$content, base_url = hit$url))
 
-  page <- tryCatch(rvest::read_html(url), error = function(e) e)
-  if (!inherits(page, "error")) return(page)
-  if (!.statcan_is_challenged(url)) stop(.pumf_network_error(paste0(
-    "Could not read '", url, "': ", conditionMessage(page))))
+  if (is.null(.statcan_browser_state$session) ||
+      !startsWith(url, paste0(.statcan_base, "/"))) {
+    page <- tryCatch(rvest::read_html(url), error = function(e) e)
+    if (!inherits(page, "error")) return(page)
+    if (!.statcan_is_challenged(url)) stop(.statcan_page_error(
+      paste0("Could not read '", url, "': ", conditionMessage(page)),
+      missing = grepl("HTTP error (404|410)", conditionMessage(page))))
 
-  browser <- .statcan_browser_ok()
-  .statcan_challenge_note(browser)
-  if (!browser) stop(.pumf_network_error(paste0(
-    "'", url, "' is behind a browser check and no browser is available.")))
+    browser <- .statcan_browser_ok()
+    .statcan_challenge_note(browser)
+    if (!browser) stop(.pumf_network_error(paste0(
+      "'", url, "' is behind a browser check and no browser is available.")))
+  }
 
   r <- tryCatch(
     safeconduct::read_page(url, session = .statcan_browser_state$session,
                            quiet = TRUE, headed = .statcan_browser_headed()),
     error = function(e) e)
   if (inherits(r, "error") || r$status_code < 200L || r$status_code >= 300L)
-    stop(.pumf_network_error(paste0(
+    stop(.statcan_page_error(paste0(
       "Could not read '", url, "' through a browser: ",
       if (inherits(r, "error")) conditionMessage(r)
-      else paste0("HTTP status ", r$status_code))))
+      else paste0("HTTP status ", r$status_code)),
+      missing = !inherits(r, "error") && r$status_code %in% c(404L, 410L)))
   .statcan_page_cache[[url]] <- list(url = r$url, content = r$content)
   safeconduct::page_html(r)
+}
+
+# The condition for a page that could not be read; `missing` marks one the
+# server says does not exist.
+.statcan_page_error <- function(message, missing = FALSE) {
+  e <- .pumf_network_error(message)
+  if (isTRUE(missing)) class(e) <- c("canpumf_page_missing", class(e))
+  e
 }
 
 # Run `code` with one browser session shared by every challenged page read

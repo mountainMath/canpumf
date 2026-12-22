@@ -77,7 +77,7 @@ test_that("a full crawl is persisted and reused across a cleared session cache",
   calls <- 0L
 
   testthat::with_mocked_bindings(
-    .statcan_crawl_catalogue = function(prefer, max_surveys, surveys, verbose) {
+    .statcan_crawl_catalogue = function(...) {
       calls <<- calls + 1L
       fake
     },
@@ -114,7 +114,7 @@ test_that("an unreachable crawl falls back to the last persisted catalogue", {
     prefer = names(canpumf:::.statcan_format_tokens))
 
   testthat::with_mocked_bindings(
-    .statcan_crawl_catalogue = function(prefer, max_surveys, surveys, verbose)
+    .statcan_crawl_catalogue = function(...)
       stop("StatCan unreachable"),
     {
       rm(list = ls(canpumf:::.statcan_catalogue_cache),
@@ -131,7 +131,7 @@ test_that("an unreachable crawl with no cached copy re-raises the error", {
   withr::local_options(canpumf.cache_path = dir)
 
   testthat::with_mocked_bindings(
-    .statcan_crawl_catalogue = function(prefer, max_surveys, surveys, verbose)
+    .statcan_crawl_catalogue = function(...)
       stop("StatCan unreachable"),
     # with no persisted *and* no shipped snapshot, the error must surface
     .statcan_shipped_snapshot = function() NULL,
@@ -155,7 +155,7 @@ test_that("an unreachable crawl falls back to the shipped snapshot when no user 
                             url = "https://x/SHS_2017.zip", product_url = "p")
 
   testthat::with_mocked_bindings(
-    .statcan_crawl_catalogue = function(prefer, max_surveys, surveys, verbose)
+    .statcan_crawl_catalogue = function(...)
       stop("StatCan unreachable"),
     .statcan_shipped_snapshot = function()
       list(fetched = Sys.time(), prefer = names(canpumf:::.statcan_format_tokens),
@@ -262,4 +262,219 @@ test_that(".pumf_resolve_collection_row: falls back to curated for SGVP and on m
       miss <- canpumf:::.pumf_resolve_collection_row("SFS", "2099", dir)
       expect_equal(miss$url, "https://curated/SFS2099.zip")
     })
+})
+
+# ---- failed, partial and resumed crawls --------------------------------------
+
+.clear_catalogue_cache <- function()
+  rm(list = ls(canpumf:::.statcan_catalogue_cache),
+     envir = canpumf:::.statcan_catalogue_cache)
+
+.cat_row <- function(id, title, edition = "2019", url = paste0("https://x/", id, ".zip"))
+  tibble::tibble(catalogue_id = id,
+                 Acronym = canpumf:::.statcan_acronym(title),
+                 SeriesTitle = canpumf:::.statcan_series_title(title),
+                 Title = title, survey_url = paste0("https://x/cat/", id),
+                 edition = edition, format = "CSV", url = url,
+                 product_url = "p")
+
+# Two supported surveys and two canpumf has no wrapper for.
+.cat_stored <- function() dplyr::bind_rows(
+  .cat_row("13M0006X", "Survey of Financial Security"),
+  .cat_row("99M0001X", "Survey of Obscure Things"),
+  .cat_row("62M0004X", "Survey of Household Spending"),
+  .cat_row("99M0002X", "Another Obscure Survey"))
+
+.cat_listing <- function(data = .cat_stored())
+  canpumf:::.statcan_listing_from_catalogue(data)
+
+# Run a crawl over `listing` (NULL: the listing page fails); `fail` are the
+# catalogue ids whose pages fail.  Returns the result, the ids read and the
+# warnings.
+.run_crawl <- function(listing = .cat_listing(), fail = character(0), ...) {
+  .clear_catalogue_cache()
+  asked <- character(0)
+  testthat::local_mocked_bindings(
+    .statcan_microdata_page = function()
+      if (is.null(listing)) stop("blocked") else "page",
+    .statcan_parse_microdata_list = function(page) listing,
+    .statcan_crawl_survey = function(row, listing_ids, prefer) {
+      asked <<- c(asked, row$catalogue_id)
+      if (row$catalogue_id %in% fail)
+        stop(canpumf:::.pumf_network_error("blocked"))
+      dplyr::select(.cat_row(row$catalogue_id, row$Title, edition = "2030"),
+                    -"Acronym", -"SeriesTitle")
+    },
+    .package = "canpumf")
+  w <- character(0)
+  out <- withCallingHandlers(
+    list_pumf_catalogue("statcan", verbose = FALSE, ...),
+    warning = function(e) {
+      w <<- c(w, conditionMessage(e))
+      invokeRestart("muffleWarning")
+    })
+  .clear_catalogue_cache()
+  list(out = out, asked = asked, warnings = w)
+}
+
+# A cache directory holding the stored catalogue, 100 days old.
+.cat_dir <- function(env = parent.frame()) {
+  dir <- withr::local_tempdir(.local_envir = env)
+  withr::local_options(canpumf.cache_path = dir, .local_envir = env)
+  canpumf:::.pumf_rds_write(file.path(dir, "pumf_catalogue.rds"), .cat_stored(),
+                            prefer  = names(canpumf:::.statcan_format_tokens),
+                            fetched = Sys.time() - as.difftime(100, units = "days"))
+  dir
+}
+.cat_age <- function(dir)
+  as.numeric(difftime(Sys.time(),
+                      readRDS(file.path(dir, "pumf_catalogue.rds"))$fetched,
+                      units = "days"))
+
+test_that("a fallback is not persisted, so the stored catalogue keeps its date", {
+  dir <- .cat_dir()
+  file <- file.path(dir, "pumf_catalogue.rds")
+  before <- tools::md5sum(file)
+  r <- .run_crawl(listing = NULL, fail = .cat_stored()$catalogue_id,
+                  refresh = TRUE)
+  expect_match(r$warnings, "unreachable", all = FALSE)
+  expect_identical(r$out, .cat_stored())
+  expect_identical(tools::md5sum(file), before)
+
+  # a restricted request gets the restricted part of the stored copy
+  r <- .run_crawl(listing = NULL, fail = .cat_stored()$catalogue_id,
+                  surveys = "62M0004X")
+  expect_identical(r$out$catalogue_id, "62M0004X")
+  r <- .run_crawl(listing = NULL, fail = .cat_stored()$catalogue_id,
+                  max_surveys = 1)
+  expect_identical(r$out$catalogue_id, "13M0006X")
+  expect_identical(tools::md5sum(file), before)
+})
+
+test_that("refresh = TRUE reads supported and new surveys, 'all' reads every one", {
+  dir <- .cat_dir()
+  listing <- dplyr::bind_rows(
+    .cat_listing(), .cat_listing(.cat_row("99M0003X", "A New Survey")))
+  r <- .run_crawl(listing, refresh = TRUE)
+  expect_length(r$warnings, 0L)
+  expect_identical(r$asked, c("13M0006X", "62M0004X", "99M0003X"))
+  expect_identical(r$out$catalogue_id, listing$catalogue_id)
+  expect_identical(r$out$edition, c("2030", "2019", "2030", "2019", "2030"))
+  expect_null(attr(r$out, "crawl"))
+  expect_lt(.cat_age(dir), 1)
+  saved <- readRDS(file.path(dir, "pumf_catalogue.rds"))
+  expect_identical(saved$data, r$out)
+  # the kept rows keep their date
+  expect_gt(as.numeric(difftime(Sys.time(), saved$kept_from, units = "days")), 99)
+
+  r <- .run_crawl(listing, refresh = "all")
+  expect_identical(r$asked, listing$catalogue_id)
+  expect_identical(unique(r$out$edition), "2030")
+
+  # a survey gone from the listing is dropped
+  r <- .run_crawl(.cat_listing()[1:3, ], refresh = TRUE)
+  expect_false("99M0002X" %in% r$out$catalogue_id)
+
+  expect_error(list_pumf_catalogue("statcan", refresh = "some"), "refresh")
+  expect_error(list_pumf_catalogue("borealis", refresh = "all"), "refresh")
+})
+
+test_that("a blocked listing uses the stored survey list and says so", {
+  dir <- .cat_dir()
+  r <- .run_crawl(listing = NULL, refresh = TRUE)
+  expect_match(r$warnings, "surveys added since then are missing")
+  expect_identical(r$asked, c("13M0006X", "62M0004X"))
+  saved <- readRDS(file.path(dir, "pumf_catalogue.rds"))
+  expect_lt(.cat_age(dir), 1)
+  first <- saved$listing_fetched
+  expect_gt(as.numeric(difftime(Sys.time(), first, units = "days")), 99)
+  # the list does not get younger by being used again
+  .run_crawl(listing = NULL, refresh = TRUE)
+  expect_identical(readRDS(file.path(dir, "pumf_catalogue.rds"))$listing_fetched,
+                   first)
+})
+
+test_that("the listing rebuilt from the shipped snapshot reproduces its titles", {
+  data <- canpumf:::.statcan_shipped_snapshot()$data
+  l    <- canpumf:::.statcan_listing_from_catalogue(data)
+  u    <- data[!duplicated(data$catalogue_id), ]
+  expect_identical(
+    vapply(l$Title, canpumf:::.statcan_acronym, "", USE.NAMES = FALSE), u$Acronym)
+  expect_identical(
+    vapply(l$Title, canpumf:::.statcan_series_title, "", USE.NAMES = FALSE),
+    u$SeriesTitle)
+  expect_false(anyNA(l$catalogue_url))
+
+  # a routine refresh covers every supported series and the Census files
+  hit <- canpumf:::.statcan_refresh_surveys(l)
+  expect_setequal(u$Acronym[hit], c(canpumf:::.statcan_supported_series, "Census"))
+  expect_identical(toupper(l$catalogue_id[hit & u$Acronym == "Census"]), "98M0001X")
+})
+
+test_that("unread surveys keep their rows, are not cached, and the crawl resumes", {
+  dir  <- .cat_dir()
+  file <- file.path(dir, "pumf_catalogue.rds")
+  progress <- file.path(dir, "pumf_catalogue_progress.rds")
+  before <- tools::md5sum(file)
+
+  r <- .run_crawl(fail = "62M0004X", refresh = "all")
+  expect_match(r$warnings, "1 of 4 surveys could not be read")
+  expect_identical(r$out$edition, c("2030", "2030", "2019", "2030"))
+  expect_false("(EFT)" %in% r$out$url)
+  expect_identical(tools::md5sum(file), before)
+  expect_true(file.exists(progress))
+
+  # only the missing survey is read on the next run
+  r <- .run_crawl(refresh = "all")
+  expect_length(r$warnings, 0L)
+  expect_identical(r$asked, "62M0004X")
+  expect_identical(unique(r$out$edition), "2030")
+  expect_identical(readRDS(file)$data, r$out)
+  expect_false(file.exists(progress))
+
+  # progress older than a week is not used
+  .run_crawl(fail = "62M0004X", refresh = "all")
+  p <- readRDS(progress)
+  p$fetched <- Sys.time() - as.difftime(8, units = "days")
+  saveRDS(p, progress)
+  expect_length(.run_crawl(refresh = "all")$asked, 4L)
+})
+
+test_that("two unreadable surveys in a row stop the crawl, scattered ones do not", {
+  .cat_dir()
+  r <- .run_crawl(fail = c("99M0001X", "62M0004X"), refresh = "all")
+  expect_identical(r$asked, c("13M0006X", "99M0001X", "62M0004X"))
+  expect_match(r$warnings, "3 of 4 surveys")
+
+  .cat_dir()
+  r <- .run_crawl(fail = c("99M0001X", "99M0002X"), refresh = "all")
+  expect_length(r$asked, 4L)
+})
+
+test_that("an unreadable page is an error, a page that is gone is empty", {
+  fail <- function(missing) function(url)
+    stop(canpumf:::.statcan_page_error("no", missing = missing))
+  local_mocked_bindings(.statcan_read_html = fail(FALSE))
+  expect_error(canpumf:::.statcan_product_urls("u"), class = "canpumf_network_error")
+  expect_error(canpumf:::.statcan_parse_product_page("u"),
+               class = "canpumf_network_error")
+  local_mocked_bindings(.statcan_read_html = fail(TRUE))
+  expect_length(canpumf:::.statcan_product_urls("u"), 0L)
+  expect_null(canpumf:::.statcan_parse_product_page("u"))
+})
+
+test_that("an unreachable Borealis does not re-date its stored catalogue", {
+  dir  <- withr::local_tempdir()
+  file <- file.path(dir, "borealis_catalogue.rds")
+  canpumf:::.pumf_rds_write(file, tibble::tibble(doi = "x"),
+                            fetched = as.POSIXct("2026-01-01"))
+  before <- tools::md5sum(file)
+  old <- canpumf:::.borealis_catalogue_cache$data
+  withr::defer(assign("data", old, envir = canpumf:::.borealis_catalogue_cache))
+  local_mocked_bindings(.borealis_crawl_catalogue = function(verbose) stop("down"))
+  expect_warning(
+    out <- list_pumf_catalogue("borealis", refresh = TRUE, cache_path = dir),
+    "unreachable")
+  expect_identical(out$doi, "x")
+  expect_identical(tools::md5sum(file), before)
 })

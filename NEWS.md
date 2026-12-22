@@ -1,3 +1,22 @@
+# canpumf 0.7.1
+
+Fixes for `list_pumf_catalogue("statcan")` behind Statistics Canada's browser
+check.
+
+* A failed refresh no longer saves the stored catalogue again under today's
+  date, which hid that it was out of date.  The same fix applies to
+  `list_pumf_catalogue("borealis")`.
+* A survey whose pages could not be read is no longer listed as `"(EFT)"`.  It
+  keeps its stored rows, with a warning, and the incomplete result is not
+  cached.  Two such surveys in a row stop the crawl, and with a cache path set
+  the next crawl within a week continues where it stopped.
+* When the survey listing itself cannot be read, the crawl uses the stored
+  list of surveys and warns that newer ones may be missing.
+* `refresh = TRUE` re-reads only the surveys canpumf loads from this catalogue
+  and any new on the listing; the others keep their stored rows.
+  `refresh = "all"` re-reads every survey.
+* Once a browser session is open, each page takes one request instead of three.
+
 # canpumf 0.7.0
 
 ## API consolidation

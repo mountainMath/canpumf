@@ -102,3 +102,41 @@ test_that("a failed StatCan download says how to place the file by hand", {
   expect_match(conditionMessage(err), "SFS2019.zip", fixed = TRUE)
   expect_match(conditionMessage(err), file.path(dir, "SFS", "2019"), fixed = TRUE)
 })
+
+test_that("an open browser session is used without a plain request or a probe", {
+  skip_if_not_installed("safeconduct")
+  state <- canpumf:::.statcan_browser_state
+  old   <- state$session
+  withr::defer(state$session <- old)
+  state$session <- "session"
+  plain <- 0L
+  local_mocked_bindings(read_html = function(...) {
+    plain <<- plain + 1L
+    stop("HTTP error 404.")
+  }, .package = "rvest")
+  local_mocked_bindings(.statcan_is_challenged = function(url) {
+    plain <<- plain + 1L
+    FALSE
+  })
+  status <- 200L
+  local_mocked_bindings(
+    read_page = function(url, session, ...) list(status_code = status),
+    page_html = function(r, ...) "html", .package = "safeconduct")
+
+  base <- canpumf:::.statcan_base
+  expect_identical(canpumf:::.statcan_read_html(paste0(base, "/canpumf-t1")), "html")
+  status <- 404L
+  expect_error(canpumf:::.statcan_read_html(paste0(base, "/canpumf-t2")),
+               class = "canpumf_page_missing")
+  status <- 403L
+  e <- tryCatch(canpumf:::.statcan_read_html(paste0(base, "/canpumf-t3")),
+                error = identity)
+  expect_s3_class(e, "canpumf_network_error")
+  expect_false(inherits(e, "canpumf_page_missing"))
+  expect_identical(plain, 0L)
+
+  # another host is not covered by the session's clearance
+  expect_error(canpumf:::.statcan_read_html("https://example.invalid/x"),
+               class = "canpumf_page_missing")
+  expect_gt(plain, 0L)
+})

@@ -17,7 +17,8 @@ list_pumf_catalogue(
 `"borealis"` or `"lfs"`.}
 
 \item{refresh}{For `"statcan"` and `"borealis"`: re-fetch the catalogue
-instead of using the session or persisted copy.}
+instead of using the session or persisted copy.  For `"statcan"` also
+`"all"`, to re-read every survey (see that section).}
 
 \item{verbose}{For `"statcan"` and `"borealis"`: report crawl progress.}
 
@@ -76,12 +77,25 @@ by Electronic File Transfer (EFT) report `url = "(EFT)"`, and some products
 may not be parsed.  When an edition is offered in several formats the one
 highest in `prefer` is kept (CSV/flat-text first).
 
-A full crawl issues a few hundred requests, so its result is cached: in
-memory for the session, and (for a full crawl, no `max_surveys`/`surveys`)
-persisted to `<cache_path>/pumf_catalogue.rds`.  A persisted catalogue older
-than `getOption("canpumf.catalogue_max_age_days", 30)` days triggers a
-staleness warning.  If StatCan is unreachable the last persisted copy (or
-the snapshot shipped with the package) is returned with a warning.
+The result is cached: in memory for the session, and (without
+`max_surveys`/`surveys`) persisted to `<cache_path>/pumf_catalogue.rds`.  A
+persisted catalogue older than
+`getOption("canpumf.catalogue_max_age_days", 30)` days triggers a staleness
+warning.
+
+A crawl (the first one, or `refresh = TRUE`) reads the surveys canpumf loads
+from this catalogue and any that are new on the listing; the others keep the
+rows of the stored catalogue (the persisted one, or the snapshot shipped with
+the package).
+`refresh = "all"` reads every survey, well over a hundred pages.
+
+Pages can fail to load behind the browser check.  When the listing itself
+cannot be read, the stored list of surveys is used, with a warning that
+newer surveys may be missing.  Surveys that cannot be read show their
+stored rows, with a warning, and two of them in a row stop the crawl.  Such
+an incomplete result is not cached; with a cache path set, the next crawl
+within a week continues where it stopped.  If nothing can be read, the stored
+catalogue is returned with a warning.
 
 Columns, one row per discovered edition: `catalogue_id`, `Acronym`,
 `SeriesTitle`, `Title`, `survey_url`, `edition`, `format`, `url`, and

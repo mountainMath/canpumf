@@ -404,6 +404,8 @@ BOREALIS_SERVER <- "https://borealisdata.ca"
     }
   }
 
+  # The fallback copy is not persisted again: that would date it today.
+  reached <- TRUE
   out <- tryCatch(
     .borealis_crawl_catalogue(verbose = verbose),
     error = function(e) {
@@ -412,11 +414,12 @@ BOREALIS_SERVER <- "https://borealisdata.ca"
       warning("Borealis unreachable; returning the last cached catalogue ",
               "(fetched ", format(cached$fetched, "%Y-%m-%d"), "). ",
               conditionMessage(e), call. = FALSE)
+      reached <<- FALSE
       cached$data
     })
 
   .borealis_catalogue_cache$data <- out
-  .pumf_rds_write(cache_file, out, prefer = NULL)
+  if (reached) .pumf_rds_write(cache_file, out, prefer = NULL)
   out
 }
 

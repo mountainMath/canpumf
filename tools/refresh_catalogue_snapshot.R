@@ -12,19 +12,28 @@
 #
 #   Rscript tools/refresh_catalogue_snapshot.R
 #
-# It performs a full live crawl (hundreds of requests, a few minutes) and
-# overwrites inst/extdata/pumf_catalogue.rds with the list(fetched, prefer, data)
-# object the cache readers expect.  This file is .Rbuildignore'd (tools/).
+# It performs a full live crawl (well over a hundred pages) into the catalogue
+# cache at getOption("canpumf.cache_path"), which must be set, and copies the
+# result to inst/extdata/pumf_catalogue.rds.  A crawl that was incomplete or fell
+# back to a stored copy is not cached and stops the script; run it again later
+# to resume.  This file is .Rbuildignore'd (tools/).
 
 suppressMessages(devtools::load_all(quiet = TRUE))
 
 prefer <- names(canpumf:::.statcan_format_tokens)
 
 message("Crawling the full StatCan PUMF catalogue (this takes a few minutes) ...")
-data <- list_pumf_catalogue("statcan", prefer = prefer, refresh = TRUE,
+cache_file <- canpumf:::.statcan_catalogue_cache_file()
+if (is.null(cache_file)) stop("Set options(canpumf.cache_path = ) first.")
+before <- if (file.exists(cache_file)) tools::md5sum(cache_file) else ""
+data <- list_pumf_catalogue("statcan", prefer = prefer, refresh = "all",
                             verbose = TRUE)
-
-snapshot <- list(fetched = Sys.time(), prefer = prefer, data = data)
+if (!file.exists(cache_file) ||
+    identical(unname(before), unname(tools::md5sum(cache_file)))) {
+  print(warnings())
+  stop("The crawl was not complete; the shipped snapshot is unchanged.")
+}
+snapshot <- readRDS(cache_file)
 
 out <- file.path("inst", "extdata", "pumf_catalogue.rds")
 dir.create(dirname(out), recursive = TRUE, showWarnings = FALSE)

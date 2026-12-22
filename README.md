@@ -284,7 +284,7 @@ The [**cancensus** package](https://mountainmath.github.io/cancensus/index.html)
 
 If you wish to cite the `canpumf` package in your work:
 
-  von Bergmann, J. (2026), canpumf: Import StatCan PUMF data into R. v0.7.0. DOI 	10.32614/CRAN.package.canpumf
+  von Bergmann, J. (2026), canpumf: Import StatCan PUMF data into R. v0.7.1. DOI 	10.32614/CRAN.package.canpumf
 
 A BibTeX entry for LaTeX users is
 ```
@@ -293,7 +293,7 @@ A BibTeX entry for LaTeX users is
     title = {canpumf: Import StatCan PUMF data into R},
     year = {2026},
     doi = {10.32614/CRAN.package.canpumf},
-    note = {R package version 0.7.0},
+    note = {R package version 0.7.1},
     url = {https://mountainmath.github.io/canpumf/},
   }
 ```
