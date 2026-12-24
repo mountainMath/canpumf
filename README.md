@@ -251,6 +251,8 @@ The following datasets have been end-to-end tested (metadata parsed, data import
 | GSS Giving, Volunteering and Participating | SGVP | 1997, 2000, 2004, 2007, 2010, 2013, 2018, 2023 (1997–2010 add GS/VD/GIVE/VOLNTR detail modules joinable on PUMFID/MICRO_ID/IDNUM) | ✓ |
 | Canadian COVID-19 Antibody and Health Survey | CCAHS | 1 | ✓ |
 | International Travel Survey | ITS | 2018, 2019 | ✓ |
+| Visitor Travel Survey (Air Exit Survey) | VTS | 2023, 2024 | ✓ |
+| National Travel Survey | NTS | 2024 (Person + Trip + Visit modules joinable on PUMFID/TRIPID) | ✓ |
 | Canadian Housing Survey | CHS | 2018, 2021, 2022 | ✓ |
 | Canadian Health Survey on Seniors | CHSS | 2019-2020 | ✓ |
 | Canadian Internet Use Survey | CIUS | 2005, 2007, 2009, 2018, 2020, 2022 | ✓ |
@@ -284,7 +286,7 @@ The [**cancensus** package](https://mountainmath.github.io/cancensus/index.html)
 
 If you wish to cite the `canpumf` package in your work:
 
-  von Bergmann, J. (2026), canpumf: Import StatCan PUMF data into R. v0.7.0. DOI 	10.32614/CRAN.package.canpumf
+  von Bergmann, J. (2026), canpumf: Import StatCan PUMF data into R. v0.7.1. DOI 	10.32614/CRAN.package.canpumf
 
 A BibTeX entry for LaTeX users is
 ```
@@ -293,7 +295,7 @@ A BibTeX entry for LaTeX users is
     title = {canpumf: Import StatCan PUMF data into R},
     year = {2026},
     doi = {10.32614/CRAN.package.canpumf},
-    note = {R package version 0.7.0},
+    note = {R package version 0.7.1},
     url = {https://mountainmath.github.io/canpumf/},
   }
 ```

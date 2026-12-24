@@ -23,7 +23,7 @@ Several parsers can fire for the same survey (e.g. split-SPSS for layout/codes a
 5. `parse_spss_mono()`: a single `.sps`, `*SPSS.txt` or `.xmf` file whose content contains `VALUE LABELS` or `DATA LIST`. `VARIABLE LABELS` is optional (e.g. Census 2011 individuals). DATA LIST-only files (e.g. SFS 1999) give layout and type info but no labels. Parser 7 fills in the labels where a PDF dictionary exists.
 6. `parse_spss_sav()`: a binary SPSS `.sav` file, read via haven.
 7. `parse_pdf_dictionary()`: the StatCan bilingual PDF **Data Dictionary** (`*Dictionary.pdf`). Produces `variables` and `codes` only. PDF positions differ from the flat file, so it produces no `layout`. It is a label-only fallback (SFS 1999).
-8. `parse_pdf_codebook()`: the StatCan bilingual PDF **frequency codebook** (CPSS 1, the only CPSS cycle with no `variables.csv`). Produces `variables` and `codes` only. Detection is a last resort: it is consulted only when no command file or codebook CSV was found.
+8. `parse_pdf_codebook()`: the StatCan bilingual PDF **frequency codebook** (CPSS 1, the only CPSS cycle with no `variables.csv`, and VTS 2023+). Produces `variables` and `codes` only. Detection is a last resort: it is consulted only when no command file or codebook CSV was found.
 9. `parse_pdf_freq_codebook()`: the **user-guide data dictionary**. It is excluded from `merge_metadata()` unless nothing else parsed. See [pdf-crosscheck.md](pdf-crosscheck.md).
 
 Parsers 7–9 need `pdftools`, which is in Suggests, and are skipped when it is not installed.
@@ -75,7 +75,9 @@ Parsers 7–9 need `pdftools`, which is in Suggests, and are skipped when it is 
   - A single-character label that equals its code (`HHLDSIZC` `1`–`4`) is kept.
   - `Total` rows and rows with no code are dropped.
   - Page headers and footers are stripped with **whole-line-anchored** patterns, so the header text inside a `Concept:` value survives.
-  - Every variable is typed `character`, as in `parse_cpss_csv`. Variables with no answer table (`COVID_WT`, `PUMFID`, `VERDATE`) get no codes.
+  - A range row (`<label>  000 - 176  <numeric tail>`, VTS) marks the variable `numeric` and is not a code; codes may have five or more digits (`9999996`). The totals row is `Total` followed by numbers only, so a category such as "Total fares" does not end the table.
+  - Other variables are typed `character`, as in `parse_cpss_csv`. A variable with no answer table (`COVID_WT`, `PUMFID`, `VERDATE`) gets no codes, and is `numeric` only when its `Length:` has decimals (weights, `16.7`).
+  - The French file is found by `.is_fra_path()`: a name in French (`Livre_de_code`) counts, the bilingual folder name `Codebook-Livre_de_codes` does not.
   - Detection candidates are PDFs under a `Codebook`/`LivreDesCodes` path, excluding `zerofreq` variants. Each is checked for the `Variable Name:` + `Answer Categories` signature before use.
 
 ## Encoding

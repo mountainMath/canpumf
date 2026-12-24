@@ -2066,13 +2066,16 @@ parse_json_value_labels <- function(json_path, data_path = NULL) {
 #   sps  _F / _Fre / _Fref, bare fre (fam76fre.sps), _SpssF / _SasF (SGVP
 #        2000-2010 mark the language with an E/F letter)
 #   sas  the same with .sas, plus "SPSS Cards(F).sas" / "SAS_cards(f).sas"
-#   pdf  _f / _fr / _fra / _french
+#   pdf  _f / _fr / _fra / _french, or a name in French: "Livre_de_code"
+#        (VTS 2023, "EDA_FMGD_2023_Livre_de_code.pdf").  The file name only:
+#        the folder "Codebook-Livre_de_codes" holds both languages.
 .is_fra_path <- function(paths, ext = c("sps", "sas", "pdf")) {
   ext  <- match.arg(ext)
   base <- basename(paths)
   if (ext == "pdf")
     return(grepl("/(fran|french)", paths, ignore.case = TRUE) |
-             grepl("(?i)_(f|fr|fra|french)[.]pdf$", base, perl = TRUE))
+             grepl("(?i)_(f|fr|fra|french)[.]pdf$", base, perl = TRUE) |
+             grepl("(?i)livre[ _-]?des?[ _-]?codes?", base, perl = TRUE))
   lang_suffix <- if (ext == "sps") "(?i)(spss|sas)[Ff]\\.sps$"
                  else "(?i)(spss|sas)[_ ]?[Cc]ards?\\([Ff]\\)[.]sas$"
   grepl("(?i)(/(fran|french)|[/-][Ff]r[^a-z])", paths, perl = TRUE) |
@@ -3313,6 +3316,16 @@ parse_pdf_dictionary <- function(eng_pdf, fra_pdf = NULL) {
 # ("100,0").  Positions in the codebook do not necessarily match the flat file,
 # so -- like parse_pdf_dictionary() -- this parser produces variables and codes
 # only (no layout), serving as a label source merged at lowest priority.
+#
+# A continuous variable prints the range of its values in the Code column, with
+# its sentinels as code rows below (VTS 2023):
+#
+#   Global spending             0000000 - 0051300     13,060   6,837,461   99.9
+#   Valid skip                            9999996         18       9,341    0.1
+#
+# Such a variable is numeric; the range row is not a code.  So is a variable
+# without a table whose Length has decimals (weights: "Length: 16.7").
+# Everything else is character, as in parse_cpss_csv().
 
 # Detect the answer-table header row ("Answer Categories ... Code ...").
 .pdf_cb_answer_hdr_rx <- "(?i)(Answer Categories|Cat.gories de r.ponse)"
@@ -3345,7 +3358,8 @@ parse_pdf_dictionary <- function(eng_pdf, fra_pdf = NULL) {
     "([A-Z][A-Za-z0-9_]+)\\b"
   )
   concept_rx <- "^\\s*Concept\\s*:\\s*(.*\\S)\\s*$"
-  total_rx   <- "(?i)^\\s*Total\\b"
+  # The totals row only, not a category such as "Total fares  0000001 - 0044870".
+  total_rx   <- "(?i)^\\s*Total(\\s+[\\d.,\\s]+)?$"
   # A code row: <label>  <code>  <numeric tail to end of line>.  The trailing
   # block is asserted all-numeric (digits, separators, spaces) so a label that
   # merely contains interior double-spaces cannot be mis-split -- only the real
@@ -3354,8 +3368,14 @@ parse_pdf_dictionary <- function(eng_pdf, fra_pdf = NULL) {
   # Label is non-greedy and allows a single character (e.g. HHLDSIZC categories
   # "1".."4", where the displayed label equals the code).
   code_rx <- paste0(
-    "^\\s*(\\S.*?)\\s{2,}([0-9A-Za-z]{1,4})\\s{2,}[\\d.,\\s]+$"
+    "^\\s*(\\S.*?)\\s{2,}([0-9A-Za-z]{1,4}|\\d{5,})\\s{2,}[\\d.,\\s]+$"
   )
+  # The range row of a continuous variable: <label>  <lo> - <hi>  <numeric tail>.
+  range_rx <- paste0(
+    "^\\s*\\S.*?\\s{2,}[\\d.,]+\\s+-\\s+[\\d.,]+\\s{2,}[\\d.,\\s]+$"
+  )
+  # Decimals of the "Length: 16.7" field on the block's header line.
+  decimals_rx <- "(?:Length|Longueur)\\s*:\\s*\\d+[.,](\\d+)"
   # Field keys that terminate a (possibly wrapped) Concept value.
   field_key_rx <- paste0(
     "^\\s*(?:Question Name|Nom de la question|Question Text|Texte de la question",
@@ -3370,15 +3390,19 @@ parse_pdf_dictionary <- function(eng_pdf, fra_pdf = NULL) {
   cur_label <- NA_character_
   in_answer <- FALSE
   in_concept <- FALSE
+  cur_dec   <- 0L
+  is_range  <- FALSE    # current variable has a range row
+  has_table <- FALSE    # current variable has an answer table
   code_rows <- list()   # for current variable: list(val=, label=)
 
   flush_var <- function() {
     if (is.null(cur_name)) return(invisible())
+    numeric <- is_range || (!has_table && cur_dec > 0L)
     vars_list[[length(vars_list) + 1L]] <<- tibble::tibble(
       name         = cur_name,
       !!!.lang_label_cols(lang, cur_label),
-      type         = "character",
-      decimals     = NA_integer_,
+      type         = if (numeric) "numeric" else "character",
+      decimals     = if (numeric) cur_dec else NA_integer_,
       missing_low  = NA_real_,
       missing_high = NA_real_
     )
@@ -3397,8 +3421,12 @@ parse_pdf_dictionary <- function(eng_pdf, fra_pdf = NULL) {
       flush_var()
       cur_name   <- toupper(m_var[2L])
       cur_label  <- NA_character_
+      m_dec      <- regmatches(ln, regexec(decimals_rx, ln, perl = TRUE))[[1L]]
+      cur_dec    <- if (length(m_dec) == 2L) as.integer(m_dec[2L]) else 0L
       in_answer  <- FALSE
       in_concept <- FALSE
+      is_range   <- FALSE
+      has_table  <- FALSE
       code_rows  <- list()
       next
     }
@@ -3415,6 +3443,7 @@ parse_pdf_dictionary <- function(eng_pdf, fra_pdf = NULL) {
 
     if (grepl(.pdf_cb_answer_hdr_rx, ln, perl = TRUE)) {
       in_answer  <- TRUE
+      has_table  <- TRUE
       in_concept <- FALSE
       next
     }
@@ -3430,6 +3459,7 @@ parse_pdf_dictionary <- function(eng_pdf, fra_pdf = NULL) {
 
     if (in_answer) {
       if (grepl(total_rx, ln, perl = TRUE)) { in_answer <- FALSE; next }
+      if (grepl(range_rx, ln, perl = TRUE)) { is_range <- TRUE; next }
       m_code <- regmatches(ln, regexec(code_rx, ln, perl = TRUE))[[1L]]
       if (length(m_code) == 3L) {
         code_rows[[length(code_rows) + 1L]] <-

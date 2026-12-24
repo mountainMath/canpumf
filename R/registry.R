@@ -1714,6 +1714,62 @@
   # clones cleanly for new release years.
   .entries_for("ITS", c("2018", "2019"), file_mask = "VTS_\\d{4}_PUMF\\.txt"),
 
+  # ---- VTS: Visitor Travel Survey (Air Exit Survey file) --------------------
+  # Same StatCan product as ITS 2018/2019 (24-25-0002) but a different file from
+  # 2023 on: a CSV with 500 bootstrap weights in a second CSV and no command
+  # files, so all metadata comes from the bilingual PDF codebook
+  # (parse_pdf_codebook()).  StatCan lists no file for 2020-2022.  The bootstrap
+  # file repeats the weight.  VTS 2018/2019 point to ITS, see
+  # pumf_resolve_version().
+  .entries_for("VTS", c("2023", "2024"),
+    file_mask       = "aes_\\d{4}_pumf\\.csv",
+    bsw_file_mask   = "aes_\\d{4}_pumf_bootstrap\\.csv",
+    bsw_join_key    = "VPUMFID",
+    bsw_drop_cols   = "VWEIGHTP",
+    download_format = "CSV"),
+
+  # ---- NTS: National Travel Survey ------------------------------------------
+  # Three linked files: persons, their trips, and the visits (origin,
+  # destination, overnight stops, airports) of each trip.  Trips and visits
+  # carry PUMFID + TRIPID.  The trip bootstrap file has two sets of 500 weights,
+  # WPTBP* (person-trip, WPT) and WT_BP* (trip, WT); visits have no weight of
+  # their own and take the trip's.  The TXT bundle has no command files.
+  # StatCan withdrew 2018-2023 in 2026 ("temporarily unavailable"); the Borealis
+  # copies predate that and are deliberately not registered (issue #36).
+  list("NTS/2024" = .make_entry("NTS", "2024",
+    modules = list(
+      Person = list(
+        layout_mask   = "Person_NTS",
+        file_mask     = "^PERSON_NTS\\d{4}_PUMF\\.txt",
+        bsw_mask      = "^Bsw_pers_nts",
+        bsw_file_mask = "^BSW_PERS_NTS\\d{4}_PUMF\\.txt",
+        bsw_join_key  = "PUMFID",
+        data_fixups   = list(force_character = "PUMFID")),
+      Trip = list(
+        layout_mask   = "trips_NTS",
+        file_mask     = "^TRIPS_NTS\\d{4}_PUMF\\.txt",
+        bsw_mask      = "^Bsw_trip_nts",
+        bsw_file_mask = "^BSW_TRIP_NTS\\d{4}_PUMF\\.txt",
+        bsw_join_key  = c("PUMFID", "TRIPID"),
+        data_fixups   = list(force_character = c("PUMFID", "TRIPID"))),
+      Visit = list(
+        layout_mask   = "VISIT_NTS",
+        file_mask     = "^VISIT_NTS\\d{4}_PUMF\\.txt",
+        data_fixups   = list(
+          force_character    = c("PUMFID", "TRIPID", "VISITID"),
+          # AIRCODE holds airport codes (YYZ); the card labels its 996-999
+          # but, as for any text variable, does not declare them missing.
+          text_missing_codes = c("996", "997", "998", "999"),
+          sentinel_labels    = list(AIRCODE = list(
+            "996" = c(label_en = "Valid skip",
+                      label_fr = "Encha\u00eenement valide"),
+            "997" = c(label_en = "Don't know", label_fr = "Ne sait pas"),
+            "998" = c(label_en = "Refusal",    label_fr = "Refus"),
+            "999" = c(label_en = "Not stated",
+                      label_fr = "Non d\u00e9clar\u00e9")))))),
+    module_key      = c("PUMFID", "TRIPID"),
+    download_format = "SPSS")),
+
   list(
   # ---- Census of Population -------------------------------------------------
   # 2021 and 2016 are downloadable. Older years are EFT-only (user deposits zip).
@@ -2157,6 +2213,9 @@ pumf_resolve_version <- function(series, version,
                                  cache_path = getOption("canpumf.cache_path",
                                                         tempdir())) {
   if (is.null(version)) return(NULL)
+  if (series == "VTS" && version %in% c("2018", "2019"))
+    stop("The Visitor Travel Survey files of 2018 and 2019 are the series \"ITS\" ",
+         "in canpumf: use get_pumf(\"ITS\", \"", version, "\").", call. = FALSE)
   if (series == "GSS") {
     a <- .pumf_gss_alias(version)
     if (!is.null(a)) return(a)

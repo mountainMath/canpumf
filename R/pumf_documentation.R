@@ -253,9 +253,10 @@ open_pumf_documentation <- function(series          = NULL,
     bn, perl = TRUE
   )
   # "_f." suffix (e.g. pumf1976rclv2_f.pdf), standard _fra/_fr/french/francais markers,
-  # and "recensement" (French word for census, appears in StatCan French guide names)
+  # "recensement" (French word for census, appears in StatCan French guide names),
+  # and the French titles "GuideUtilisateur" and "Livre_de_code" (VTS)
   has_fra <- grepl(
-    "(^|[_\\-.])(fra|fr|french|francais|fran.ais)([_\\-.]|$)|_f\\.|recensement",
+    "(^|[_\\-.])(fra|fr|french|francais|fran.ais)([_\\-.]|$)|_f\\.|recensement|guide_?utilisateur|livre_?des?_?code",
     bn, perl = TRUE
   )
   if (lang == "eng") {

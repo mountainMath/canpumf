@@ -14,7 +14,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | [docs/pdf-crosscheck.md](docs/pdf-crosscheck.md) | User-guide PDF parser, frequency validation, truncation fingerprints, label repair (`R/pdf_repair.R`) |
 | [docs/registry.md](docs/registry.md) | Registry fields and `data_fixups`, the DuckDB-native CSV build (`csv_reader`), sibling inheritance, version aliases (incl. EFT-vs-Borealis Census resolution), download-URL resolution, the Borealis source, **override verification workflow** |
 | [docs/longitudinal.md](docs/longitudinal.md) | Longitudinal series engine and spec (LFS, LFS_HIST): shared DuckDB per series, LFS_HIST Borealis source and canonical dictionary, the harmonised `get_pumf("LFS_TIMELINE")` |
-| [docs/multi-module.md](docs/multi-module.md) | Linked-module surveys (GSS 16, GSS Time Use, SHS 2017, SGVP): registry, pipeline, `pumf_module()` |
+| [docs/multi-module.md](docs/multi-module.md) | Linked-module surveys (GSS 16, GSS Time Use, SHS 2017, SGVP, NTS 2024): registry, pipeline, `pumf_module()` |
 | `tests/TEST_COVERAGE.md` | What each test file covers; per-survey coverage matrix |
 
 ## Common Commands
@@ -114,6 +114,7 @@ Users set `options(canpumf.cache_path = "<path>")` (typically in `.Rprofile`). W
 ```
 <cache_path>/
   pumf_catalogue.rds        # persisted StatCan catalogue scrape
+  pumf_catalogue_progress.rds  # surveys read by an unfinished StatCan crawl, for the next one
   borealis_catalogue.rds    # persisted Borealis catalogue
   <series>/<version>/
     <original>.zip          # retained (Borealis: loose files + borealis_manifest.csv; a CSV data file is kept as <name>.csv.gz)

@@ -31,6 +31,7 @@ include:
 | GSS cycle 16 — Aging and Social Support (2002) | `MAIN` + `CG4` + `CG6` + `CR` | `RECID` |
 | GSS — Time Use (1998, 2010, 2015, 2022) | `Main` + `Episode` | `RECID` / `PUMFID` |
 | Survey of Household Spending (2017) | `Interview` + `Diary` | `CASEID` |
+| National Travel Survey (2024) | `Person` + `Trip` + `Visit` | `PUMFID`, and `TRIPID` for trips and visits |
 | Giving, Volunteering and Participating (1997–2010) | `MAIN` + `GS` / `VD` / `GIVE` / `VOLNTR` | `PUMFID` / `MICRO_ID` / `IDNUM` |
 
 `canpumf` models these as **several tables inside one DuckDB file**, so the
@@ -113,6 +114,24 @@ diary |>
   collect_pumf()
 ```
 
+## Nested files: the National Travel Survey
+
+The 2024 NTS has three levels: a person, the trips they took, and the places
+visited on each trip. Trips join to persons on `PUMFID`, and visits join to
+trips on `PUMFID` and `TRIPID`. The visit file has no weight of its own, so take
+the trip weight from the trip file:
+
+```{r}
+nts   <- get_pumf("NTS", "2024")          # Person (primary)
+trip  <- pumf_module(nts, "Trip")         # one row per trip
+visit <- pumf_module(trip, "Visit")       # one row per place visited
+
+visit |>
+  inner_join(trip |> select(PUMFID, TRIPID, WT), by = c("PUMFID", "TRIPID")) |>
+  count(VPROV, wt = WT) |>
+  collect_pumf()
+```
+
 ## Cleaning up
 
 All modules opened from one `get_pumf()` call share a single connection, so a
@@ -121,6 +140,7 @@ single `close_pumf()` on any of the tbls releases it:
 ```{r}
 close_pumf(main)
 close_pumf(shs)
+close_pumf(nts)
 ```
 
 ## Database connections

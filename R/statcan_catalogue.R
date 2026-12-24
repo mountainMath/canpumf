@@ -68,9 +68,10 @@
 # Open a session on the microdata landing page so the count/pagination cookie is
 # set, then jump to the count=200 listing.  Returns a parsed xml_document.
 # Behind the browser check (November 2026) the plain session fails and the
-# listing is read through a browser (.statcan_read_html()).
+# listing is read through a browser (.statcan_read_html()), directly when the
+# crawl already holds one.
 .statcan_microdata_page <- function() {
-  page <- tryCatch({
+  page <- if (is.null(.statcan_browser_state$session)) tryCatch({
     s <- rvest::session(paste0(.statcan_base, "/n1/en/type/data"),
                         httr::user_agent("Mozilla/5.0 (canpumf)"))
     s <- rvest::session_jump_to(s, .statcan_microdata_url)
@@ -143,8 +144,13 @@
 # archived-text signal is unreliable (many migrated pages no longer say
 # "ARCHIVED" in the title), so the structural redirect is the trigger.  A
 # genuine EFT-only survey has no product link at all and is never flagged.
+#
+# A page that cannot be read is an error, here and in
+# .statcan_parse_product_page(): taken for a page without downloads, it would
+# list the survey as "(EFT)".  Only a page that no longer exists counts as empty.
 .statcan_product_urls <- function(catalogue_url, catalogue_id = NULL) {
-  pg   <- tryCatch(.statcan_read_html(catalogue_url), error = function(e) NULL)
+  pg   <- tryCatch(.statcan_read_html(catalogue_url),
+                   canpumf_page_missing = function(e) NULL)
   if (is.null(pg)) return(character(0))
   href <- rvest::html_attr(rvest::html_elements(pg, "a"), "href")
   prod <- href[grepl("/n1/pub/.+-eng\\.htm$", href)]
@@ -229,7 +235,8 @@
 # L3: parse a product page into one row per downloadable zip.
 # Returns tibble(edition, format, file, url).
 .statcan_parse_product_page <- function(product_url) {
-  pg <- tryCatch(.statcan_read_html(product_url), error = function(e) NULL)
+  pg <- tryCatch(.statcan_read_html(product_url),
+                 canpumf_page_missing = function(e) NULL)
   if (is.null(pg)) return(NULL)
   a    <- rvest::html_elements(pg, "a")
   href <- rvest::html_attr(a, "href")
@@ -380,7 +387,7 @@
 # Giving/Volunteering surveys now live under the GSS (GSSP) umbrella, so no
 # separate SGVP entry is needed.
 .statcan_supported_series <- c("GSS", "SHS", "SFS", "CPSS", "CIS", "CHS",
-                               "ITS", "CCAHS", "CHSS", "CIUS")
+                               "ITS", "VTS", "NTS", "CCAHS", "CHSS", "CIUS")
 
 # Drop crawl rows whose format contradicts the registry's `download_format` for
 # that (Acronym, Version).  Rows for surveys/versions with no such override, and
@@ -492,7 +499,9 @@
 # so freshly released editions resolve without a registry/curated-list edit; on
 # a miss -- or for series the scraper deliberately does not cover (LFS and Census
 # keep their dedicated paths; SGVP ships under reused zip names the umbrella
-# crawl can't disambiguate) -- it falls back to the curated list_pumf_catalogue().
+# crawl can't disambiguate) -- it falls back to the curated list_pumf_catalogue(),
+# its hard-coded rows first: the whole collection reads the LFS, GSS and Census
+# pages, through a browser when StatCan asks for the check.
 # Returns a 0- or 1-row tibble carrying at least Acronym/Version/url.
 .pumf_resolve_collection_row <- function(series, version,
                                          cache_path = getOption("canpumf.cache_path")) {
@@ -503,6 +512,9 @@
       if (nrow(hit)) return(hit)
     }
   }
+  static <- .canpumf_static_collection()
+  hit <- static[static$Acronym == series & static$Version == version, , drop = FALSE]
+  if (nrow(hit)) return(hit)
   coll <- tryCatch(.canpumf_collection(), error = function(e) NULL)
   if (is.null(coll))
     return(tibble::tibble(Acronym = character(), Version = character(),
@@ -543,10 +555,12 @@
   if (is.list(obj) && all(c("fetched", "data") %in% names(obj))) obj else NULL
 }
 
-.pumf_rds_write <- function(file, data, prefer = NULL) {
+# `...` adds fields to the stored list (see .statcan_pumf_catalogue()).
+.pumf_rds_write <- function(file, data, prefer = NULL, fetched = Sys.time(),
+                            ...) {
   if (is.null(file)) return(invisible(NULL))
   dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
-  tryCatch(saveRDS(list(fetched = Sys.time(), prefer = prefer, data = data),
+  tryCatch(saveRDS(list(fetched = fetched, prefer = prefer, data = data, ...),
                    file),
            error = function(e) NULL)
   invisible(NULL)
@@ -610,10 +624,76 @@
   cached$data
 }
 
+# The last good catalogue as list(fetched, prefer, data): the user's persisted
+# copy, else the shipped snapshot, else NULL.
+.statcan_stored_catalogue <- function(cache_path = getOption("canpumf.cache_path"))
+  .pumf_rds_read(.statcan_catalogue_cache_file(cache_path)) %||%
+    .statcan_shipped_snapshot()
+
+# The survey listing (L1) as a stored catalogue `data` implies it, for a crawl
+# that cannot read the live one.  An umbrella product's rows carry synthesised
+# titles ("<series> -- <edition>"), so its listing title is the series title.
+.statcan_listing_from_catalogue <- function(data) {
+  d <- data[!duplicated(data$catalogue_id), , drop = FALSE]
+  umbrella <- !is.na(d$SeriesTitle) &
+    startsWith(d$Title, paste0(d$SeriesTitle, " \u2014 "))
+  tibble::tibble(catalogue_id  = d$catalogue_id,
+                 Title         = ifelse(umbrella, d$SeriesTitle, d$Title),
+                 catalogue_url = d$survey_url)
+}
+
+# Which surveys of a listing a routine refresh re-reads: the ones canpumf takes
+# versions or download URLs from (all Census files hang off 98M0001X, see
+# .census_collection_from_catalogue()).  The others are only listed, and keep
+# their stored rows.
+.statcan_refresh_surveys <- function(listing)
+  vapply(listing$Title, .statcan_acronym, character(1L)) %in%
+    .statcan_supported_series |
+    toupper(listing$catalogue_id) %in% "98M0001X"
+
+# A crawl stops after this many surveys in a row that could not be read.  Behind the
+# browser check each failure takes minutes, and more requests tighten the check.
+.statcan_max_failures <- 2L
+
+# Progress of an unfinished full crawl, so that the next one resumes it: the
+# rows of each survey read so far, by normalised catalogue id, in the format of
+# .pumf_rds_write() (`fetched` is when the crawl started).  Used for a week.
+.statcan_progress_file <- function(cache_path = getOption("canpumf.cache_path"))
+  .pumf_rds_cache_file(cache_path, "pumf_catalogue_progress.rds")
+
+.statcan_progress_read <- function(file, prefer) {
+  p <- .pumf_rds_read(file)
+  if (is.null(p) || !identical(p$prefer, prefer) ||
+      difftime(Sys.time(), p$fetched, units = "days") > 7)
+    return(list(fetched = Sys.time(), prefer = prefer, data = list()))
+  p
+}
+
 # The live crawl proper (L1 -> L2 -> L3), factored out of the cached wrapper.
-.statcan_crawl_catalogue <- function(prefer, max_surveys, surveys, verbose) {
-  page    <- .statcan_microdata_page()
-  listing <- .statcan_parse_microdata_list(page)
+#
+# `stored` (.statcan_stored_catalogue()) stands in for what cannot be read: the
+# survey list when the listing page fails, and the rows of a survey whose pages
+# fail.  With `all = FALSE` the surveys outside .statcan_refresh_surveys() keep
+# their stored rows unread; a survey new on the listing is always read.
+#
+# The result carries the attribute "crawl": `unread` (catalogue ids that could
+# not be read), `n` (surveys to read), `error` (the last failure),
+# `listing_fetched` (date of the stored list, NULL when the live one was read),
+# `kept_from` (date of the rows kept unread, NULL when none) and `started`.
+# Errors when no survey at all could be read.
+.statcan_crawl_catalogue <- function(prefer, max_surveys, surveys, verbose,
+                                     stored = NULL, all = TRUE,
+                                     progress_file = NULL) {
+  listing <- tryCatch({
+    l <- .statcan_parse_microdata_list(.statcan_microdata_page())
+    if (nrow(l) == 0L) stop("no surveys found on the listing page")
+    l
+  }, error = function(e) if (is.null(stored)) stop(e) else NULL)
+  listing_fetched <- NULL
+  if (is.null(listing)) {
+    listing         <- .statcan_listing_from_catalogue(stored$data)
+    listing_fetched <- stored$listing_fetched %||% stored$fetched
+  }
 
   if (!is.null(surveys))
     listing <- listing[listing$catalogue_id %in% surveys, , drop = FALSE]
@@ -623,51 +703,115 @@
   # normalised ids of every survey we are keeping, so a migrated entry is only
   # dropped when the umbrella that absorbed it is itself in the result.
   listing_ids <- .statcan_norm_id(listing$catalogue_id)
+  stored_ids  <- .statcan_norm_id(stored$data$catalogue_id %||% character(0))
 
-  out <- purrr::map_dfr(seq_len(nrow(listing)), function(i) {
-    row <- listing[i, ]
-    if (isTRUE(verbose))
-      message(sprintf("[%d/%d] %s (%s)", i, nrow(listing),
-                      row$Title, row$catalogue_id %||% "?"))
+  # Rows picked under another format preference cannot be kept unread.
+  keep <- if (all || !identical(stored$prefer, prefer)) {
+    rep(FALSE, nrow(listing))
+  } else {
+    listing_ids %in% stored_ids & !.statcan_refresh_surveys(listing)
+  }
+  kept_from <- if (any(keep)) stored$kept_from %||% stored$fetched
+  if (isTRUE(verbose) && any(keep))
+    message(sprintf(paste0(
+      "Reading %d surveys; the other %d, which canpumf does not load from here, ",
+      "keep their stored rows (from %s). refresh = \"all\" re-reads them too."),
+      sum(!keep), sum(keep), format(kept_from, "%Y-%m-%d")))
 
-    prods <- tryCatch(.statcan_product_urls(row$catalogue_url, row$catalogue_id),
-                      error = function(e) character(0))
-    # Catalogue entry whose PUMF was migrated into a consolidated umbrella
-    # product (e.g. legacy GSS cycles -> 45-25-0001): every product link points
-    # at a different product. Drop it so the survey is not listed twice -- but
-    # only when *all* of those replacement products are themselves in the
-    # listing, so the editions are never lost (the umbrella carries them).
-    repl <- attr(prods, "replacement_codes")
-    if (length(repl) && all(repl %in% listing_ids)) return(NULL)
-    dl <- purrr::map_dfr(prods, .statcan_parse_product_page)
+  todo     <- which(!keep)
+  progress <- .statcan_progress_read(progress_file, prefer)
+  if (isTRUE(verbose) && any(listing_ids[todo] %in% names(progress$data)))
+    message(sprintf("Resuming the crawl of %s: %d surveys already read.",
+                    format(progress$fetched, "%Y-%m-%d"),
+                    sum(listing_ids[todo] %in% names(progress$data))))
 
-    if (is.null(dl) || nrow(dl) == 0L) {
-      return(tibble::tibble(catalogue_id = row$catalogue_id, Title = row$Title,
-                            survey_url = row$catalogue_url,
-                            edition = NA_character_, format = NA_character_,
-                            url = "(EFT)", product_url = prods[1] %||% NA))
+  read <- character(0)
+  rows <- list()
+  failures <- 0L
+  error    <- NULL
+  for (k in seq_along(todo)) {
+    row <- listing[todo[k], ]
+    id  <- listing_ids[todo[k]]
+    if (is.null(progress$data[[id]])) {
+      if (failures >= .statcan_max_failures) next
+      if (isTRUE(verbose))
+        message(sprintf("[%d/%d] %s (%s)", k, length(todo),
+                        row$Title, row$catalogue_id %||% "?"))
+      res <- tryCatch(.statcan_crawl_survey(row, listing_ids, prefer),
+                      error = function(e) e)
+      if (inherits(res, "error")) {
+        failures <- failures + 1L
+        error    <- conditionMessage(res)
+        next
+      }
+      failures <- 0L
+      # wrapped, as a migrated entry has NULL rows
+      progress$data[[id]] <- list(rows = res)
+      .pumf_rds_write(progress_file, progress$data, prefer,
+                      fetched = progress$fetched)
     }
+    read <- c(read, id)
+    rows[[length(rows) + 1L]] <- progress$data[[id]]$rows
+  }
+  if (length(todo) && !length(read))
+    stop(.pumf_network_error(error))
 
-    # one product page; remember which it came from for traceability
-    dl$product_url <- if (length(prods) == 1L) prods else NA_character_
+  out <- .statcan_finish_rows(dplyr::bind_rows(rows))
+  # Stored rows for the surveys kept and the ones that failed, in listing order.
+  old <- if (is.null(stored)) NULL else
+    stored$data[stored_ids %in% setdiff(listing_ids, read), , drop = FALSE]
+  if (!is.null(old) && nrow(old)) out <- dplyr::bind_rows(out, old)
+  out <- out[order(match(.statcan_norm_id(out$catalogue_id), listing_ids)), ,
+             drop = FALSE]
+  structure(out, crawl = list(
+    unread = listing$catalogue_id[todo][!listing_ids[todo] %in% read],
+    n = length(todo), error = error, listing_fetched = listing_fetched,
+    kept_from = kept_from, started = progress$fetched))
+}
 
-    # Collapse only rows that are the *same file* in different formats: group by
-    # (edition, file-stem-modulo-format), not edition alone.  Grouping on edition
-    # alone silently drops genuinely distinct surveys/file-types that share a year
-    # (GSS giving-survey vs cycle in 2007) or a mis-parsed edition string (census
-    # cen21/cen16 both -> "0001").  A sentinel replaces NA edition so an undated
-    # download still yields its own row instead of being dropped by split().
-    stem <- mapply(.statcan_file_stem, dl$file, dl$format, USE.NAMES = FALSE)
-    ed   <- ifelse(is.na(dl$edition), "NA", dl$edition)
-    parts <- split(dl, paste(ed, stem, sep = "\r"))
-    dl <- purrr::map_dfr(parts, .statcan_pick_format, prefer = prefer)
+# One survey of the crawl (L2 -> L3): its rows, or NULL for a catalogue entry
+# migrated into another product of the listing.  Errors when a page cannot be
+# read.
+.statcan_crawl_survey <- function(row, listing_ids, prefer) {
+  prods <- .statcan_product_urls(row$catalogue_url, row$catalogue_id)
+  # Catalogue entry whose PUMF was migrated into a consolidated umbrella
+  # product (e.g. legacy GSS cycles -> 45-25-0001): every product link points
+  # at a different product. Drop it so the survey is not listed twice -- but
+  # only when *all* of those replacement products are themselves in the
+  # listing, so the editions are never lost (the umbrella carries them).
+  repl <- attr(prods, "replacement_codes")
+  if (length(repl) && all(repl %in% listing_ids)) return(NULL)
+  dl <- purrr::map_dfr(prods, .statcan_parse_product_page)
 
-    tibble::tibble(catalogue_id = row$catalogue_id, Title = row$Title,
-                   survey_url = row$catalogue_url,
-                   edition = dl$edition, format = dl$format,
-                   url = dl$url, product_url = dl$product_url)
-  })
+  if (is.null(dl) || nrow(dl) == 0L) {
+    return(tibble::tibble(catalogue_id = row$catalogue_id, Title = row$Title,
+                          survey_url = row$catalogue_url,
+                          edition = NA_character_, format = NA_character_,
+                          url = "(EFT)", product_url = prods[1] %||% NA))
+  }
 
+  # one product page; remember which it came from for traceability
+  dl$product_url <- if (length(prods) == 1L) prods else NA_character_
+
+  # Collapse only rows that are the *same file* in different formats: group by
+  # (edition, file-stem-modulo-format), not edition alone.  Grouping on edition
+  # alone silently drops genuinely distinct surveys/file-types that share a year
+  # (GSS giving-survey vs cycle in 2007) or a mis-parsed edition string (census
+  # cen21/cen16 both -> "0001").  A sentinel replaces NA edition so an undated
+  # download still yields its own row instead of being dropped by split().
+  stem <- mapply(.statcan_file_stem, dl$file, dl$format, USE.NAMES = FALSE)
+  ed   <- ifelse(is.na(dl$edition), "NA", dl$edition)
+  parts <- split(dl, paste(ed, stem, sep = "\r"))
+  dl <- purrr::map_dfr(parts, .statcan_pick_format, prefer = prefer)
+
+  tibble::tibble(catalogue_id = row$catalogue_id, Title = row$Title,
+                 survey_url = row$catalogue_url,
+                 edition = dl$edition, format = dl$format,
+                 url = dl$url, product_url = dl$product_url)
+}
+
+# The crawled rows with Acronym, SeriesTitle and the edition-specific Title.
+.statcan_finish_rows <- function(out) {
   cols <- c("catalogue_id", "Acronym", "SeriesTitle", "Title", "survey_url",
             "edition", "format", "url", "product_url")
   if (is.null(out) || nrow(out) == 0L) {
@@ -700,6 +844,8 @@
 
 # The live StatCan crawl behind list_pumf_catalogue("statcan"): one row per
 # discovered edition; full crawls persisted to <cache_path>/pumf_catalogue.rds.
+# The stored list also has `listing_fetched` and `kept_from` (see
+# .statcan_crawl_catalogue()).
 .statcan_pumf_catalogue <- function(prefer      = names(.statcan_format_tokens),
                                     max_surveys = NULL,
                                     surveys     = NULL,
@@ -715,7 +861,8 @@
         call. = FALSE))
 
   key <- .statcan_cache_key(prefer, max_surveys, surveys)
-  if (!refresh && !is.null(.statcan_catalogue_cache[[key]]))
+  crawl <- !isFALSE(refresh)
+  if (!crawl && !is.null(.statcan_catalogue_cache[[key]]))
     return(.statcan_catalogue_cache[[key]])
 
   # Only a full crawl (every survey, default selection) is persisted across
@@ -723,7 +870,7 @@
   is_full    <- is.null(surveys) && is.null(max_surveys)
   cache_file <- .statcan_catalogue_cache_file(cache_path)
 
-  if (!refresh && is_full) {
+  if (!crawl && is_full) {
     cached <- .pumf_rds_read(cache_file)
     if (!is.null(cached) && identical(cached$prefer, prefer)) {
       .statcan_warn_if_stale(cached$fetched)
@@ -735,22 +882,63 @@
   # Live crawl, wrapped so an unreachable StatCan falls back to the last good
   # copy instead of erroring: first the user's persisted cache, then the
   # snapshot shipped with the package (always available, even on a fresh install
-  # with no network).
+  # with no network).  Neither that copy nor a crawl with unread surveys is
+  # persisted: dated today, it would replace the good copy and silence the
+  # staleness warning.
+  stored        <- .statcan_stored_catalogue(cache_path)
+  progress_file <- if (is_full) .statcan_progress_file(cache_path)
   out <- tryCatch(
     .statcan_with_browser(
-      .statcan_crawl_catalogue(prefer, max_surveys, surveys, verbose)),
+      .statcan_crawl_catalogue(prefer, max_surveys, surveys, verbose,
+                               stored = stored,
+                               all = !is_full || identical(refresh, "all"),
+                               progress_file = progress_file)),
     error = function(e) {
-      cached <- if (is_full) .pumf_rds_read(cache_file) else NULL
-      if (is.null(cached)) cached <- .statcan_shipped_snapshot()
-      if (is.null(cached)) stop(e)
+      if (is.null(stored)) stop(e)
       warning("Statistics Canada catalogue unreachable; returning the last ",
               "cached PUMF catalogue (fetched ",
-              format(cached$fetched, "%Y-%m-%d"), "). ", conditionMessage(e),
+              format(stored$fetched, "%Y-%m-%d"), "). ", conditionMessage(e),
               call. = FALSE)
-      cached$data
+      NULL
     })
+  if (is.null(out)) {
+    out <- stored$data
+    if (!is.null(surveys))
+      out <- out[out$catalogue_id %in% surveys, , drop = FALSE]
+    if (!is.null(max_surveys))
+      out <- out[out$catalogue_id %in%
+                   utils::head(unique(out$catalogue_id), max_surveys), ,
+                 drop = FALSE]
+    if (is_full) .statcan_catalogue_cache[[key]] <- out
+    return(out)
+  }
+
+  info <- attr(out, "crawl")
+  attr(out, "crawl") <- NULL
+  if (!is.null(info$listing_fetched))
+    warning("Statistics Canada's survey listing could not be read; used the ",
+            "survey list of ", format(info$listing_fetched, "%Y-%m-%d"),
+            ", so surveys added since then are missing.", call. = FALSE)
+  if (length(info$unread)) {
+    warning(sprintf(paste0(
+      "Incomplete crawl: %d of %d surveys could not be read and show their ",
+      "stored rows, if any%s. The result is not cached%s. %s"),
+      length(info$unread), info$n,
+      if (is.null(stored)) "" else
+        paste0(" (from ", format(stored$fetched, "%Y-%m-%d"), ")"),
+      if (is.null(progress_file)) "" else
+        "; run it again later with refresh = TRUE to continue where it stopped",
+      info$error %||% ""), call. = FALSE)
+    return(out)
+  }
 
   .statcan_catalogue_cache[[key]] <- out
-  if (is_full) .pumf_rds_write(cache_file, out, prefer)
+  if (is_full) {
+    .pumf_rds_write(cache_file, out, prefer,
+                    fetched = info$started %||% Sys.time(),
+                    listing_fetched = info$listing_fetched,
+                    kept_from = info$kept_from)
+    if (!is.null(progress_file)) unlink(progress_file)
+  }
   out
 }
