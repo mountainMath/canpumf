@@ -1728,6 +1728,48 @@
     bsw_drop_cols   = "VWEIGHTP",
     download_format = "CSV"),
 
+  # ---- NTS: National Travel Survey ------------------------------------------
+  # Three linked files: persons, their trips, and the visits (origin,
+  # destination, overnight stops, airports) of each trip.  Trips and visits
+  # carry PUMFID + TRIPID.  The trip bootstrap file has two sets of 500 weights,
+  # WPTBP* (person-trip, WPT) and WT_BP* (trip, WT); visits have no weight of
+  # their own and take the trip's.  The TXT bundle has no command files.
+  # StatCan withdrew 2018-2023 in 2026 ("temporarily unavailable"); the Borealis
+  # copies predate that and are deliberately not registered (issue #36).
+  list("NTS/2024" = .make_entry("NTS", "2024",
+    modules = list(
+      Person = list(
+        layout_mask   = "Person_NTS",
+        file_mask     = "^PERSON_NTS\\d{4}_PUMF\\.txt",
+        bsw_mask      = "^Bsw_pers_nts",
+        bsw_file_mask = "^BSW_PERS_NTS\\d{4}_PUMF\\.txt",
+        bsw_join_key  = "PUMFID",
+        data_fixups   = list(force_character = "PUMFID")),
+      Trip = list(
+        layout_mask   = "trips_NTS",
+        file_mask     = "^TRIPS_NTS\\d{4}_PUMF\\.txt",
+        bsw_mask      = "^Bsw_trip_nts",
+        bsw_file_mask = "^BSW_TRIP_NTS\\d{4}_PUMF\\.txt",
+        bsw_join_key  = c("PUMFID", "TRIPID"),
+        data_fixups   = list(force_character = c("PUMFID", "TRIPID"))),
+      Visit = list(
+        layout_mask   = "VISIT_NTS",
+        file_mask     = "^VISIT_NTS\\d{4}_PUMF\\.txt",
+        data_fixups   = list(
+          force_character    = c("PUMFID", "TRIPID", "VISITID"),
+          # AIRCODE holds airport codes (YYZ); the card labels its 996-999
+          # but, as for any text variable, does not declare them missing.
+          text_missing_codes = c("996", "997", "998", "999"),
+          sentinel_labels    = list(AIRCODE = list(
+            "996" = c(label_en = "Valid skip",
+                      label_fr = "Encha\u00eenement valide"),
+            "997" = c(label_en = "Don't know", label_fr = "Ne sait pas"),
+            "998" = c(label_en = "Refusal",    label_fr = "Refus"),
+            "999" = c(label_en = "Not stated",
+                      label_fr = "Non d\u00e9clar\u00e9")))))),
+    module_key      = c("PUMFID", "TRIPID"),
+    download_format = "SPSS")),
+
   list(
   # ---- Census of Population -------------------------------------------------
   # 2021 and 2016 are downloadable. Older years are EFT-only (user deposits zip).

@@ -10,6 +10,7 @@ Some surveys ship several linked files that share a respondent key and have to b
 | GSS `Cycle 12 (1998)`, `Cycle 24 (2010)` (Time Use) | Main, Episode | `RECID` |
 | GSS `Cycle 29 (2015)`, `Cycle 36 (2022)` (Time Use) | Main, Episode | `PUMFID` |
 | SHS `2017` | Interview, Diary | `CASEID` |
+| NTS `2024` | Person, Trip, Visit | `PUMFID`, `TRIPID` (nested files; weights in Person and Trip only, a visit takes its trip's `WT`) |
 | SGVP `2004`, `2007`, `2010` | MAIN, GS | `PUMFID` |
 | SGVP `2000` | MAIN, GS, VD | `MICRO_ID` |
 | SGVP `1997` | MAIN, GIVE, VOLNTR | `IDNUM` |
@@ -19,7 +20,8 @@ Some surveys ship several linked files that share a respondent key and have to b
 - `.make_entry(modules = list(MAIN = ..., CG4 = ...), module_key = ...)`. Each module has its own `layout_mask`, `file_mask`, `data_fixups`, optional `layout_file` (the command file whose reading card is the module's record layout when the shipped cards disagree; GSS Cycle 36 Episode, see [registry.md](registry.md#registry-entries)) and BSW config (`bsw_mask`, `bsw_file_mask`, `bsw_join_key`, `bsw_drop_cols`, `bsw_strata`).
 - One module is `primary`. Its config is copied to the entry's top level, so the single-table code paths, `.read_bsw_data(reg)` and the override ledger all see it.
 - `.pumf_entry_modules(reg)` returns the per-module config: `list(id, layout_mask, layout_file, file_mask, data_fixups, bsw_*, is_primary, meta_subdir)`. The primary module's `meta_subdir` is `NULL`, so it uses `metadata/`. Secondary modules use `metadata/<id>/`.
-- `.pumf_module_key(reg)` returns the shared key, which is recorded once per entry.
+- `.pumf_module_key(reg)` returns the shared key, which is recorded once per entry. It may name several columns (NTS); `pumf_module()` then announces those both modules have.
+- `layout_mask` becomes part of the table name, so keep regex characters such as `^` out of it.
 
 ## Pipeline
 

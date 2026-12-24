@@ -648,12 +648,23 @@ pumf_module <- function(tbl, module) {
   # Surface the shared respondent key so callers know how to join the modules.
   # The key varies across surveys (PUMFID / RECID / MICRO_ID / CASEID / IDNUM);
   # announce it once per survey per session to keep repeated calls quiet.
+  # A survey with nested files (NTS: persons, trips, visits) has several key
+  # columns; two modules join on those both of them have.
   key <- .pumf_module_key(pumf_registry_lookup(prov$series, prov$version))
-  if (!is.null(key)) {
+  if (length(key) > 1L) {
+    from <- .pumf_table_name(prov$series, prov$version, prov$lang,
+                             .pumf_tbl_module(tbl, prov))
+    has  <- tryCatch(DBI::dbListFields(con, from), error = function(e) key)
+    key  <- Reduce(intersect, list(key, has, colnames(out)))
+  }
+  if (length(key) > 0L) {
     akey <- paste(prov$series, prov$version, sep = "/")
-    .pumf_once_per_session(paste0("module_key::", akey), message(sprintf(
-      "%s modules join on '%s' (e.g. dplyr::inner_join(main, %s, by = \"%s\")).",
-      akey, key, module, key)))
+    by   <- paste0("\"", key, "\"", collapse = ", ")
+    if (length(key) > 1L) by <- paste0("c(", by, ")")
+    .pumf_once_per_session(
+      paste(c("module_key:", akey, key), collapse = "::"), message(sprintf(
+        "%s modules join on %s (e.g. dplyr::inner_join(main, %s, by = %s)).",
+        akey, paste0("'", key, "'", collapse = " and "), module, by)))
   }
   out
 }

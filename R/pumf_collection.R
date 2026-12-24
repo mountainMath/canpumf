@@ -435,6 +435,10 @@ list_pumf_catalogue <- function(source = c("canpumf", "statcan", "borealis",
                          url=c("https://www150.statcan.gc.ca/n1/pub/24-25-0002/2021001/2024/CSV.zip",
                                "https://www150.statcan.gc.ca/n1/pub/24-25-0002/2021001/2023/CSV.zip"))
 
+  nts_versions <- tibble::tibble(Acronym="NTS",
+                         Version="2024",
+                         url="https://www150.statcan.gc.ca/n1/pub/24-25-0001/2020001/2024-SPSS.zip")
+
   sfs_versions <- tibble::tibble(Acronym="SFS",
                          Version=c("1999","2005","2012","2016","2019","2023"),
                          url=c("https://www150.statcan.gc.ca/n1/pub/13m0006x/2021001/SFS1999-eng.zip",
@@ -455,6 +459,7 @@ list_pumf_catalogue <- function(source = c("canpumf", "statcan", "borealis",
   bind_rows(chs, cpss, shs, ccahs, chss, pals,
             its_versions |> mutate(Title = "International Travel Survey", `Survey Number` = "3152"),
             vts_versions |> mutate(Title = "Visitor Travel Survey", `Survey Number` = "5261"),
+            nts_versions |> mutate(Title = "National Travel Survey", `Survey Number` = "5232"),
             sfs_versions |> mutate(Title = "Survey of Financial Securities", `Survey Number` = "2620"),
             cis_versions |> mutate(Title = "Canadian Income Survey", `Survey Number` = "5200"))
 }

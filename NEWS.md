@@ -24,6 +24,14 @@ New survey and loading:
   weights (#36).  From 2023 on the file covers visitors leaving by air (the Air
   Exit Survey).  The 2018 and 2019 files stay under `"ITS"`; asking for them as
   `"VTS"` says so.
+* The National Travel Survey is available for 2024 as `get_pumf("NTS", "2024")`
+  (#36), with bilingual labels.  The persons, their trips and the places
+  visited are three linked files: `pumf_module(nts, "Trip")` and
+  `pumf_module(nts, "Visit")` open the other two.  Persons and trips come with
+  their bootstrap weights.  Statistics Canada currently lists the 2018 to 2023
+  files as temporarily unavailable, so they are not included.
+* `pumf_module()` names every column two modules join on when there are several
+  (NTS trips and visits: `PUMFID` and `TRIPID`).
 * The PDF codebook parser reads continuous variables: a range row makes the
   variable numeric, and codes longer than four digits such as `9999996`
   "Valid skip" are recognised.
